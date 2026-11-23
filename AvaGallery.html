@@ -813,10 +813,10 @@ body:has(#hotkeyBar.on) .alertPop{bottom:72px}
 try{var _us=null;try{_us=localStorage.getItem('avaGalleryUpdateStaged')}catch(e){}
 var _ui=null;try{_ui=localStorage.getItem('avaGalleryUpdateStagedIdb')}catch(e){}
 if(_us){var _uo=JSON.parse(_us);
-if(_uo&&_uo.html&&_uo.ver&&_uo.ver!=='6.10.0')window.__applyStagedVer=_uo.ver;
-else if(_uo&&_uo.ver&&_uo.ver==='6.10.0')try{localStorage.removeItem('avaGalleryUpdateStaged')}catch(e){}}
-if(_ui&&_ui!=='6.10.0')window.__applyStagedVer=_ui;
-else if(_ui&&_ui==='6.10.0')try{localStorage.removeItem('avaGalleryUpdateStagedIdb')}catch(e){}
+if(_uo&&_uo.html&&_uo.ver&&_uo.ver!=='6.10.2')window.__applyStagedVer=_uo.ver;
+else if(_uo&&_uo.ver&&_uo.ver==='6.10.2')try{localStorage.removeItem('avaGalleryUpdateStaged')}catch(e){}}
+if(_ui&&_ui!=='6.10.2')window.__applyStagedVer=_ui;
+else if(_ui&&_ui==='6.10.2')try{localStorage.removeItem('avaGalleryUpdateStagedIdb')}catch(e){}
 }catch(e){}</script>
 <script>
 try{var _d=JSON.parse(localStorage.getItem('avaGalleryDB_v1')||'null');
@@ -839,7 +839,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <button id="lgBtn" class="btn gold w100">ورود به سیستم ✨</button>
     <div id="lgErr" class="lerr"></div>
     <div id="lgHint" class="lhint"></div>
-    <div class="loginVer">نسخهٔ <span class="num">6.10.0</span></div>
+    <div class="loginVer">نسخهٔ <span class="num">6.10.2</span></div>
   </div>
 </div>
 
@@ -849,7 +849,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <div class="slogo"><span class="slogoIc">🎨</span><div><b>گالری هنری آوا</b><small>مدیریت هوشمند انبار</small></div></div>
     <div class="navSearch"><input id="navSearch" class="inp" type="search" placeholder="🔍 جستجوی منوها…" autocomplete="off"></div>
     <nav id="nav"></nav>
-    <div class="verBadge">نسخهٔ <span class="num">6.10.0</span></div>
+    <div class="verBadge">نسخهٔ <span class="num">6.10.2</span></div>
     <div class="suser" id="sideUser"></div>
   </aside>
   <div id="main">
@@ -2638,6 +2638,13 @@ PAGES.warehouse={render:function(pg){
     if(cur==='stock')showStock();else if(cur==='in')showIn();else if(cur==='out')showOut();else showShop()}
   function proOpts(){return uniqByName(DB.products).map(function(p){return{value:p.id,label:p.name+(p.code?' ('+p.code+')':'')}})}
   function showStock(){var q=inp({ph:'🔍 جستجو… (*ست*33*)'});q.style.maxWidth='230px';
+    /* v7.1: چاپ برگهٔ شمارش فیزیکی انبار */
+    function printCount(){var rs=[];DB.products.forEach(function(p){rs.push({p:p,st:stockOf(p.id)})});
+      rs.sort(function(a,b){return norm(a.p.name)<norm(b.p.name)?-1:1});
+      printDoc({title:'برگهٔ شمارش موجودی انبار',sub:DB.settings.gallery,
+        body:printTable([{t:'ردیف',k:'i'},{t:'کد',k:'c'},{t:'محصول',k:'n'},{t:'موجودی سیستمی',k:'s'},{t:'شمارش واقعی',k:'r'},{t:'تفاوت',k:'d'},{t:'یادداشت',k:'m'}],
+          rs.map(function(x,i){return{i:toFa(i+1),c:x.p.code||'—',n:x.p.name||'',s:fmtN(x.st),r:'________________',d:'______________',m:''}}))
+      +'<div class="smallT" style="margin-top:8px">امضای شمارنده: ____________________     تاریخ شمارش: ____ /____ /____۱۴۰</div>'})}
     /* گزینهٔ پنهان‌کردن موجودی صفر (درخواست ۲) — انتخاب کاربر یادداشت می‌شود */
     var hideZero=h('input',{type:'checkbox'});
     try{hideZero.checked=localStorage.getItem('avaHideZero')==='1'}catch(e){}
@@ -2649,7 +2656,8 @@ PAGES.warehouse={render:function(pg){
     body.appendChild(h('div',{class:'row gap6',style:'margin:0 2px 10px'},
       scanBox('🏷 اسکن بارکد/QR برای پیدا کردن محصول در جدول موجودی…',function(p){
         q.value=p.code||p.name;draw();
-        toast('محصول «'+p.name+'» — موجودی: '+fmtN(stockOf(p.id))+(toNum(p.minStock)>0?(' — حد هشدار: '+fmtN(toNum(p.minStock))):''))})));
+        toast('محصول «'+p.name+'» — موجودی: '+fmtN(stockOf(p.id))+(toNum(p.minStock)>0?(' — حد هشدار: '+fmtN(toNum(p.minStock))):''))}),
+      h('button',{class:'btn',type:'button',title:'چاپ برگهٔ شمارش موجودی انبار (برای تعریف فیزیکی)',onclick:function(){printCount()}},'🖨️ برگهٔ شمارش')));
     body.appendChild(box);
     var sel={}; /* v6.4: انتخاب چندتایی نتایج جستجو */
     var _lastRows=[]; /* v6.4: نتایج فعلی جستجو برای «انتخاب همه» */
@@ -3389,6 +3397,17 @@ PAGES.orders={render:function(pg){
   var add=h('button',{class:'btn gold',onclick:function(){openO(null)}},'+ سفارش جدید و صدور فاکتور');
   var q=inp({ph:'🔍 جستجوی مشتری/شماره فاکتور…'});q.style.maxWidth='230px';
   q.addEventListener('input',debounce(draw,200));
+  /* v7.1: فیلتر سریع تاریخ ثبت */
+  var fQD=selEl([{value:'all',label:'🗓 همهٔ تاریخ‌ها'},{value:'today',label:'فقط امروز'},{value:'week',label:'این هفته'},{value:'month',label:'این ماه'}],'all');
+  fQD.addEventListener('change',draw);
+  function inQD(r){if(fQD.value==='all')return true;
+    var d=r.orderDate;var t=todayJ();
+    if(fQD.value==='today')return d&&d.g===t.g;
+    if(fQD.value==='month')return d&&d.jy===t.jy&&d.jm===t.jm;
+    if(fQD.value==='week'){if(!d)return false;
+      var ws=j2d(t.jy,t.jm,t.jd)-jWeekDay(t);
+      return d.g>=ws&&d.g<ws+7}
+    return true}
   var box=h('div',{});
   /* v6.4 (درخواست ۹): انتخاب همهٔ نتایج جستجو — دکمهٔ کنار جستجو */
   var selBtn=h('button',{class:'btn',type:'button',title:'انتخاب یا لغو انتخاب همهٔ نتایج جستجو',
@@ -3399,7 +3418,7 @@ PAGES.orders={render:function(pg){
       draw()}},'✔ انتخاب نتایج');
   pg.appendChild(h('div',{class:'spread wrap',style:'margin-bottom:11px'},h('div',{class:'mut small'},
     'ویرایش مبلغ تخفیف فقط توسط مدیر سیستم امکان‌پذیر است'),
-    h('div',{class:'row gap6 wrap'},q,selBtn,csvBtn('خروجی CSV سفارش‌ها',[{t:'شماره فاکتور',k:'code'},{t:'مشتری',k:'customer'},{t:'تماس',k:'phone'},{t:'تاریخ سفارش',f:function(r){return jStrLatin(r.orderDate)}},{t:'موعد تحویل',f:function(r){return jStrLatin(r.deliveryDate)}},{t:'وضعیت',f:function(r){return stInfo(r.status).t}},{t:'قابل پرداخت',f:function(r){return orderCalc(r).net}},{t:'پرداخت‌شده',f:function(r){return orderPaid(r.id)}},{t:'مانده',f:function(r){return orderRemain(r)}}],function(){return DB.orders.slice()}),add)));
+    h('div',{class:'row gap6 wrap'},h('div',{style:'min-width:150px'},fld('بازهٔ ثبت',fQD)),q,selBtn,csvBtn('خروجی CSV سفارش‌ها',[{t:'شماره فاکتور',k:'code'},{t:'مشتری',k:'customer'},{t:'تماس',k:'phone'},{t:'تاریخ سفارش',f:function(r){return jStrLatin(r.orderDate)}},{t:'موعد تحویل',f:function(r){return jStrLatin(r.deliveryDate)}},{t:'وضعیت',f:function(r){return stInfo(r.status).t}},{t:'قابل پرداخت',f:function(r){return orderCalc(r).net}},{t:'پرداخت‌شده',f:function(r){return orderPaid(r.id)}},{t:'مانده',f:function(r){return orderRemain(r)}}],function(){return DB.orders.slice()}),add)));
   pg.appendChild(box);
   var sel={}; /* v6.4: انتخاب گروهی برای تأیید یکجا */
   var _lastRows=[]; /* v6.4: نتایج فعلی جستجو برای «انتخاب همه» */
@@ -3444,9 +3463,21 @@ PAGES.orders={render:function(pg){
       saveDB();md.close();draw();if(after)after();
       toast('پرداخت '+fmtM(a)+' ثبت شد — ماندهٔ '+toFa(r.code)+': '+fmtM(orderRemain(r))+(orderRemain(r)===0?' (تسویه شد 🎉)':'')+' ✅')}
     return md}
+  /* v7.1: تکرار سفارش — کپی مشتری و اقلام و قیمت‌ها در فاکتور جدید */
+  function dupOrder(r){confirmBox('یک کپی از فاکتور «'+toFa(r.code)+'» ساخته شود؟ مشتری، اقلام و قیمت‌ها همان هستند؛ وضعیت «ثبت شده» می‌شود و پرداخت‌ها کپی نمی‌شوند.',{ok:'⧉ ساختن کپی'})
+    .then(function(ok){if(!ok)return;
+      var c=JSON.parse(JSON.stringify(r));
+      delete c.id;delete c.created;
+      c.code=nextCode('INV');c.status='new';c.orderDate=todayJ();c.orderTime=null;
+      c.deliveryDate=null;c.deliveryTime=null;
+      var n=DB.orders[DB.orders.push(c)-1];
+      actLog('new','تکرار سفارش '+r.code+' → '+n.code);
+      saveDB();draw();refreshStats();
+      openO(n);
+      toast('کپی فاکتور «'+toFa(r.code)+'» ساخته شد: '+toFa(n.code)+' — تاریخ و موعد را تنظیم کنید ✅')})}
   function draw(){box.innerHTML='';
     var qq=norm(q.value);
-    var rows=DB.orders.filter(function(r){return !qq||matchWild(qq,r.customer)||matchWild(qq,r.code||'')||matchWild(qq,r.phone||'')||matchWild(qq,r.note||'')})
+    var rows=DB.orders.filter(function(r){return inQD(r)&&(!qq||matchWild(qq,r.customer)||matchWild(qq,r.code||'')||matchWild(qq,r.phone||'')||matchWild(qq,r.note||''))})
       .slice().sort(function(a,b){return (b.created||0)-(a.created||0)});
     _lastRows=rows;
     var nSel=Object.keys(sel).length;
@@ -3466,17 +3497,18 @@ PAGES.orders={render:function(pg){
       {t:'پرداخت‌شده',g:function(r){return fmtM(orderPaid(r.id))}},
       {t:'مانده',g:function(r){var rm=orderRemain(r);return h('b',{style:rm>0?'color:var(--rose)':'color:var(--green)'},fmtM(rm))}},
       {t:'تاریخ سفارش',g:function(r){return jStr(r.orderDate)+(r.orderTime?' '+toFa(r.orderTime):'')}},
-      {t:'موعد تحویل',g:function(r){return h('span',{class:jCmp(r.deliveryDate,todayJ())<0&&r.status!=='done'&&r.status!=='canceled'?'redTx b':''},jStr(r.deliveryDate))}},
+      {t:'موعد تحویل',g:function(r){return h('span',{class:r.deliveryDate&&jCmp(r.deliveryDate,todayJ())<0&&r.status!=='done'&&r.status!=='canceled'?'redTx b':''},jStr(r.deliveryDate))}},
       {t:'وضعیت',g:function(r){var s=stInfo(r.status);return h('span',{class:'badge '+s.cls},s.t)}}];
     box.appendChild(table(cols,rows,
       {pager:'ordersList',
       /* v6.4: مرتب‌سازی بر اساس مشتری و موعد تحویل */
       sorts:[{label:'مشتری',cmp:function(a,b){var x=norm(a.customer),y=norm(b.customer);return x<y?-1:x>y?1:0}},
-        {label:'موعد تحویل',cmp:function(a,b){return jCmp(a.deliveryDate,b.deliveryDate)}}],
+        {label:'موعد تحویل',cmp:function(a,b){var x=a.deliveryDate?a.deliveryDate.g:0,y=b.deliveryDate?b.deliveryDate.g:0;return x-y}}],
       actions:function(r){return h('div',{},
         (r.status!=='done'&&r.status!=='canceled'&&r.status!=='approved')?h('button',{class:'btn green sm',title:'تایید سفارش',onclick:function(){approve(r)}},'✅'):null,
         h('button',{class:'btn sm',type:'button',title:'ثبت پرداخت / دیدن پرداخت‌ها',onclick:function(){payOrderModal(r)}},'💵'),
         h('button',{class:'btn ghost sm',title:'چاپ فاکتور',onclick:function(){printInvoice(r)}},'🖨️'),
+        h('button',{class:'btn ghost sm',type:'button',title:'تکرار سفارش — کپی مشتری و اقلام در فاکتور جدید',onclick:function(){dupOrder(r)}},'⧉'),
         h('button',{class:'btn ghost sm',title:'ذخیرهٔ فاکتور به‌صورت PDF',onclick:function(){pdfSave('فاکتور فروش '+toFa(r.code),function(){printInvoice(r)})}},'📄'),
         h('button',{class:'btn ghost sm',title:'ویرایش',onclick:function(){openO(r)}},'✏️'),
         delBtn('فاکتور «'+r.code+'» حذف شود؟',function(){actLog('delete','حذف سفارش '+r.code+' — '+r.customer);DB.orders=DB.orders.filter(function(x){return x.id!==r.id});saveDB();draw();refreshStats()}))},
@@ -3999,7 +4031,53 @@ function stockLowItems(){var out=[];
       days:0,dayLabel:'⚠️ باید وارد انبار شود'})});
   return out}
 var ALERT_TITLES={delivery:'⏰ موعد تحویل نزدیک است',cheque:'📑 سررسید چک نزدیک است',
-  neseh:'🧾 موعد تسویهٔ نسیه',stock:'📦 کمبود موجودی انبار'};
+  neseh:'🧾 موعد تسویهٔ نسیه',stock:'📦 کمبود موجودی انبار',
+  birth:'🎂 تولد مشتری',settle:'🧮 تسویهٔ ماه قبل نیروها',nodue:'⚠️ سفارش بدون موعد تحویل'};
+/* v7.1: تولدهای نزدیک (تا ۷ روز دیگر، بر اساس سالگرد امسال) */
+function birthdayItems(){var t=todayJ(),out=[];
+  customerRows().forEach(function(b){
+    if(!b.birth)return;
+    var nb=mkJ(t.jy,b.birth.jm,b.birth.jd);var d=jDayDiff(nb,t);
+    if(d==null||d<0||d>7)return;
+    out.push({key:'birth',id:b.name,page:'customers',ic:'🎂',
+      title:'تولد / سالگرد '+b.name,
+      sub:(b.phone?('تماس: '+toFa(b.phone)+' — '):'')+'روز '+JWD[jWeekDay(nb)]+(d===0?' — پیگیر بگیرید 🎁':''),
+      days:d,dayLabel:d===0?'🎂 امروز تولدش است':(d===1?'فردا':'🎂 '+toFa(d)+' روز مانده')})});
+  return out}
+/* v7.1: تسویهٔ ماه قبل نیروها — فقط در ۱۲ روز اول ماه یادآوری می‌شود */
+function settleDueItems(){var t=todayJ();if(t.jd>12)return [];
+  var y=t.jy,m=t.jm-1;if(m<1){m=12;y--}
+  var eom=j2d(y,m,jLen(y,m));
+  var rem=0,n=0;
+  staffEarnRows().forEach(function(b){
+    var s=staffTypeOf(b.pType);var e=0;
+    if(s)DB[s.perf].forEach(function(pr){
+      if(!(pr.personId===b.personId||(s.id==='painter'&&pr.partnerId===b.personId)))return;
+      if(j2d(pr.date.jy,pr.date.jm,pr.date.jd)>eom)return;
+      var sh=1;
+      if(s.id==='painter'&&pr.partnerId){var ps=(pr.partnerShare==null?0.5:pr.partnerShare);
+        sh=(pr.personId===b.personId)?(1-ps):ps}
+      e+=pr.total*sh});
+    var p=0;
+    DB.staffPay.forEach(function(pp){
+      if(pp.pType!==b.pType||pp.personId!==b.personId)return;
+      if(j2d(pp.date.jy,pp.date.jm,pp.date.jd)>eom)return;
+      p+=toNum(pp.amount)});
+    if(e-p>0){rem+=e-p;n++}});
+  if(!(rem>0))return [];
+  return [{key:'settle',id:'settle_'+y+'_'+m,page:'staffSettle',ic:'🧮',
+    title:'تسویهٔ '+JMONTHS[m-1]+' '+toFa(y)+' نیروها کامل نشده',
+    sub:'ماندهٔ تجمعی تا پایان ماه: '+fmtM(rem)+' — '+fmtN(n)+' نیرو مانده‌دار',
+    days:0,dayLabel:'🧮 باید تسویه شود'}]}
+/* v7.1: سفارش‌هایی که موعد تحویل ندارند — تا فراموش نشوند (حداکثر ۵ مورد) */
+function noDueOrdersItems(){var out=[];
+  var open=DB.orders.filter(function(o){return !o.deliveryDate&&o.status!=='done'&&o.status!=='canceled'});
+  open.slice(0,5).forEach(function(o){
+    out.push({key:'nodue',id:o.id,page:'orders',ic:'⚠️',
+      title:'سفارش '+o.customer+' — '+toFa(o.code),
+      sub:'موعد تحویل هنوز تعیین نشده — با ✏️ در سفارش‌ها تاریخ بگذارید',
+      days:0,dayLabel:'⚠️ بی‌موعد'})});
+  return out}
 function alertLabelOf(x){return x.dayLabel||daysLeftLabel(x.days)}
 
 /* ---------- 🖨️ چاپ رسید ورود و حوالهٔ خروج انبار ---------- */
@@ -4403,11 +4481,11 @@ function waNum(ph){var s=fromFa(String(ph||'')).replace(/\D/g,'');
    در DB.customers نگه داشته می‌شود و روی دادهٔ سفارش اولویت دارد */
 function customerRows(){var map={},order=[];
   (DB.customers||[]).forEach(function(c){var k=nameKey(c.name);if(!k)return;
-    map[k]={name:c.name,phone:c.phone||'',address:c.address||'',note:c.note||'',manual:c,orders:[],tot:0,open:0,last:null};
+    map[k]={name:c.name,phone:c.phone||'',address:c.address||'',note:c.note||'',birth:c.birth||null,manual:c,orders:[],tot:0,open:0,last:null};
     order.push(k)});
   DB.orders.forEach(function(o){var k=nameKey(o.customer||'');if(!k)return;
     var b=map[k];
-    if(!b){b={name:o.customer,phone:'',address:'',note:'',manual:null,orders:[],tot:0,open:0,last:null};map[k]=b;order.push(k)}
+    if(!b){b={name:o.customer,phone:'',address:'',note:'',birth:null,manual:null,orders:[],tot:0,open:0,last:null};map[k]=b;order.push(k)}
     if(o.phone&&!b.phone)b.phone=o.phone;
     if(o.address&&!b.address)b.address=o.address;
     b.orders.push(o);b.tot+=orderCalc(o).net;
@@ -4425,7 +4503,7 @@ PAGES.customers={render:function(pg){
     h('div',{class:'row gap6'},
       h('button',{class:'btn gold',type:'button',onclick:function(){openC(null)}},'+ مشتری دستی جدید'),
       csvBtn('خروجی CSV مشتریان',
-        [{t:'نام',k:'name'},{t:'تلفن',k:'phone'},{t:'آدرس',k:'address'},{t:'تعداد سفارش',f:function(r){return r.orders.length}},
+        [{t:'نام',k:'name'},{t:'تلفن',k:'phone'},{t:'آدرس',k:'address'},{t:'تولد',f:function(r){return r.birth?jStrLatin(r.birth):''}},{t:'تعداد سفارش',f:function(r){return r.orders.length}},
          {t:'سفارش باز',f:function(r){return r.open}},{t:'جمع خرید',f:function(r){return Math.round(r.tot)}},
          {t:'آخرین سفارش',f:function(r){return jStrLatin(r.last)}}],
         function(){return rows()}))));
@@ -4445,6 +4523,12 @@ PAGES.customers={render:function(pg){
     box.appendChild(table([
       {t:'نام مشتری',g:function(b){return h('span',{},h('b',{},b.name),
         !b.manual?h('span',{class:'badge bg-gray',style:'font-size:10.5px;margin-inline-start:6px'},'از سفارش‌ها'):null)}},
+      {t:'تولد / سالگرد',g:function(b){if(!b.birth)return '—';
+        var nb=mkJ(todayJ().jy,b.birth.jm,b.birth.jd);var d=jDayDiff(nb,todayJ());
+        if(d===0)return h('span',{class:'badge bg-red'},'🎂 امروز!');
+        if(d>0&&d<=7)return h('span',{class:'badge bg-gold'},'🎂 '+toFa(d)+' روز مانده');
+        if(d<0&&d>=-3)return h('span',{class:'badge bg-teal'},'🎂 '+toFa(-d)+' روز گذشت');
+        return jStr(b.birth)}},
       {t:'تماس',g:function(b){return b.phone?toFa(b.phone):'—'}},
       {t:'آدرس',g:function(b){return h('span',{class:'mut small',style:'white-space:normal;max-width:180px;display:inline-block'},b.address||'—')}},
       {t:'سفارش‌ها',g:function(b){return fmtN(b.orders.length)+(b.open?h('span',{class:'badge bg-gold',style:'font-size:11px;margin-inline-start:5px'},fmtN(b.open)+' باز'):null)}},
@@ -4537,6 +4621,7 @@ PAGES.customers={render:function(pg){
     if(b&&b.orders.length)fN.readOnly=true;
     var fP2=inp({value:b?b.phone||'':'',ph:'09…'}),
       fAd=inp({value:b?b.address||'':'',ph:'آدرس (اختیاری)'}),
+      fB=jDateInp(b&&b.manual?(b.manual.birth||null):null),
       fNo=inp({value:b?b.note||'':'',ph:'یادداشت (سلیقه‌ها، مناسبت‌ها…)'});
     var md=modal({title:b?'ویرایش اطلاعات مشتری':'ثبت مشتری دستی جدید',size:'wide',
       body:h('div',{},
@@ -4545,11 +4630,12 @@ PAGES.customers={render:function(pg){
         fld('نام مشتری',fN,null,1),
         h('div',{class:'f2'},fld('شماره تماس',fP2),h('div',{})),
         fld('آدرس',fAd),
+        h('div',{class:'f2'},fld('تاریخ تولد / سالگرد (اختیاری)',fB),h('div',{})),
         fld('یادداشت',fNo)),
       footer:h('div',{},h('button',{class:'btn gold',type:'button',onclick:save},'💾 ذخیره'))});
     function save(){var name=norm(fN.value);
       if(!name){toast('نام مشتری را وارد کنید','err');return false}
-      var o={name:name,phone:norm(fP2.value),address:norm(fAd.value),note:norm(fNo.value)};
+      var o={name:name,phone:norm(fP2.value),address:norm(fAd.value),note:norm(fNo.value),birth:getJVal(fB)||null};
       if(manual){Object.assign(manual,o)}
       else{var k=nameKey(name);
         var ex=(DB.customers||[]).find(function(x){return nameKey(x.name)===k});
@@ -5405,6 +5491,33 @@ PAGES.dashboard={render:function(pg){
   var c4=h('div',{class:'card chartCard'},h('div',{class:'b mb8'},'💸 هزینه‌ها به تفکیک دسته (سال '+toFa(y)+')'));
   var cv4=h('canvas',{height:'265'});c4.appendChild(cv4);
   row2.appendChild(c3);row2.appendChild(c4);pg.appendChild(row2);
+  /* v7.1: مقایسهٔ فروش ماه‌به‌ماه امسال/پارسال + تولدهای نزدیک */
+  var row3=h('div',{class:'grid2 mb8'});
+  var c5=h('div',{class:'card chartCard'},h('div',{class:'b mb8'},'📊 مقایسهٔ فروش ماه‌به‌ماه — امسال در برابر پارسال'));
+  var cv5=h('canvas',{height:'265'});c5.appendChild(cv5);
+  var c6=h('div',{class:'card chartCard'},h('div',{class:'b mb8'},'🎂 تولدها و سالگردهای نزدیک'));
+  var bl=h('div',{style:'max-height:265px;overflow:auto'});
+  c6.appendChild(bl);
+  row3.appendChild(c5);row3.appendChild(c6);pg.appendChild(row3);
+  setTimeout(function(){
+    var y=todayJ().jy;
+    var cur=[0,0,0,0,0,0,0,0,0,0,0,0],prev=[0,0,0,0,0,0,0,0,0,0,0,0];
+    DB.sales.forEach(function(s){
+      if(s.date.jy===y)cur[s.date.jm-1]+=s.total;
+      else if(s.date.jy===y-1)prev[s.date.jm-1]+=s.total});
+    drawBar(cv5,{labels:JMONTHS_S,series:[
+      {name:'امسال '+toFa(y),values:cur,color:'#34d399'},
+      {name:'پارسال '+toFa(y-1),values:prev,color:'#94a3b8'}]});
+    var bs=customerRows().filter(function(b){return b.birth}).map(function(b){
+      var d=jDayDiff(mkJ(todayJ().jy,b.birth.jm,b.birth.jd),todayJ());
+      return{b:b,d:d==null?999:d}}).filter(function(x){return x.d>=0&&x.d<=30})
+      .sort(function(a,b2){return a.d-b2.d}).slice(0,6);
+    bl.innerHTML='';
+    if(!bs.length)bl.appendChild(emptyBox('تولد/سالگردی در ۳۰ روز آینده ثبت نشده — از دفتر مشتریان با ✏️ تاریخ تولد بگذارید','🎂'));
+    else bs.forEach(function(x){bl.appendChild(h('div',{class:'rhItem',onclick:function(){navTo('customers')}},
+      h('div',{style:'flex:1'},h('div',{class:'rht'},'🎂 '+x.b.name),h('div',{class:'rhp'},jStr(mkJ(todayJ().jy,x.b.birth.jm,x.b.birth.jd))+(x.b.phone?' — '+toFa(x.b.phone):''))),
+      h('span',{class:'daysBadge'+(x.d===0?' today':'')},x.d===0?'امروز!':'🎂 '+toFa(x.d)+' روز مانده')))});
+  },60);
   var qa=h('div',{class:'card mb8'},h('div',{class:'b mb8'},'⚡ دسترسی سریع'));
   var qaRow=h('div',{class:'grid4'});
   [{id:'warehouse',ic:'📦',t:'ثبت ورود/خروج انبار'},{id:'perfP',ic:'🎨',t:'ثبت عملکرد نقاش'},{id:'orders',ic:'🧾',t:'صدور فاکتور سفارش خاص'},{id:'reports',ic:'📊',t:'گزارش‌های حرفه‌ای'}]
@@ -6077,7 +6190,7 @@ function chequesDueSoon(){var t=todayJ(),out=[];
       sub:(c.party||'')+(c.bank?(' — '+c.bank):'')+' — سررسید: '+jStr(c.dueDate),
       days:d})});
   return out}
-function allAlertItems(){return deliverySoonItems().concat(chequesDueSoon(),nesehDueItems(),stockLowItems())}
+function allAlertItems(){return deliverySoonItems().concat(chequesDueSoon(),nesehDueItems(),stockLowItems(),birthdayItems(),settleDueItems(),noDueOrdersItems())}
 function daysLeftLabel(d){return d===0?'⏳ امروز است':(d===1?'فردا — ۱ روز مانده':'⏳ '+toFa(d)+' روز مانده')}
 
 /* ---------- «مطلع شدم» — هشدارِ هر مورد فقط برای همین روز قطع می‌شود؛
@@ -6172,6 +6285,12 @@ function alertsDashboardCard(){var items=activeAlertItems();
   if(d3)wrap.appendChild(d3);
   var d4=card('stock','','📦 کمبود موجودی انبار — رسیدن به حد هشدار');
   if(d4)wrap.appendChild(d4);
+  var d5=card('birth','gold','🎂 تولد مشتری‌ها نزدیک است — دفتر مشتریان');
+  if(d5)wrap.appendChild(d5);
+  var d6=card('settle','gold','🧮 تسویهٔ ماه قبل نیروها انجام نشده — تسویهٔ نیروها');
+  if(d6)wrap.appendChild(d6);
+  var d7=card('nodue','','⚠️ سفارش‌های بدون موعد تحویل — سفارش‌های خاص');
+  if(d7)wrap.appendChild(d7);
   return wrap}
 
 /* ---------- اجرای خودکار: بعد از ورود و هر ۱۵ دقیقه ---------- */
@@ -6321,7 +6440,7 @@ function pdfBtn(title,fn){return h('button',{class:'btn',type:'button',title:'ذ
    ریست رمز کاربران (از جمله مدیر اصلی)، تغییر ظاهر و برند، پشتیبان‌گیری.
    همه‌ی تنظیمات داخل DB.console ذخیره می‌شود و با پشتیبان‌گیری جابجا می‌شود. */
 
-var APP_VERSION='6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
+var APP_VERSION='6.10.2 — امنیت پیشخوان مدیریت: گیت رمز ورود به پیشخوان (رمز اولیه admin1405 — هش SHA-256 با salt، همراه پشتیبان ذخیره می‌شود) + بخش جدید «🔐 امنیت پیشخوان» داخل خود پیشخوان برای تغییر رمز و قفل دستی + ثبت تلاش‌های ناموفق در سابقهٔ فعالیت | قابلیت‌های 6.10.1 — پرس‌وجوهای تکمیلی: (۱) تاریخ تولد/سالگرد برای مشتری‌ها + هشدار تولد در داشبورد و پاپ‌آپ + کارت «🎂 تولدهای نزدیک»؛ (۲) دکمهٔ «⧉ تکرار سفارش» — ساختن کپی فاکتور با همان مشتری و اقلام در یک کلیک؛ (۳) چاپ «برگهٔ شمارش موجودی انبار» با ستون خالی برای شمارش فیزیکی؛ (۴) هشدار «تسویهٔ ماه قبل نیروها انجام نشده» در ۱۲ روز اول هر ماه؛ (۵) هشدار سفارش‌هایی که موعد تحویل ندارند تا فراموش نشوند؛ (۶) نمودار مقایسهٔ فروش ماه‌به‌ماه امسال و پارسال در داشبورد؛ (۷) فیلتر سریع تاریخ در سفارش‌ها (همه/فقط امروز/این هفته/این ماه) | قابلیت‌های 6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
 
 /* ---------- استایل مخصوص پیشخوان (تزریق در صفحه) ---------- */
 (function(){
@@ -6556,7 +6675,87 @@ document.addEventListener('DOMContentLoaded',function(){
   try{ensureConsoleCfg();syncCustomPages();applyBrand();applyTheme()}catch(e){}});
 
 /* ═══════════════════ خود پیشخوان ═══════════════════ */
-function openConsole(){
+/* ═════════ v7.2 — رمز پیشخوان مدیریت ═════════
+   باز شدن پیشخوان فقط با رمز؛ هش SHA-256 + salt در DB.settings.adminGate
+   ذخیره می‌شود و با پشتیبان‌گیری منتقل می‌شود. رمز اولیه: admin1405 —
+   تغییر از بخش «🔐 امنیت پیشخوان» داخل خود پیشخوان. باز شدن تا پایان
+   نشست مرورگر معتبر است؛ «🔒 قفل پیشخوان» دوباره رمز می‌خواهد. */
+var GATE_DEFAULT_PASS='admin1405';
+function sha256raw(ascii){
+  /* SHA-256 تمیز بر اساس spec — H و K از ریشهٔ اعداد اول (بردار-تست‌شده در برابر hashlib) */
+  function rotr(v,a){return ((v>>>a)|(v<<(32-a)))|0}
+  var D=sha256raw.D;
+  if(!D){var maxWord=Math.pow(2,32),hh=[],kk=[],pc=0,isc={},ci;
+    for(var cand=2;pc<64;cand++){
+      if(!isc[cand]){
+        for(ci=0;ci<313;ci+=cand)isc[ci]=cand;
+        hh[pc]=(Math.pow(cand,.5)*maxWord)|0;
+        kk[pc++]=(Math.pow(cand,1/3)*maxWord)|0}}
+    D=sha256raw.D={h:hh,k:kk}}
+  var H=D.h.slice(),K=D.k,i,ch,t;
+  var bitLen=ascii.length*8;
+  ascii+=String.fromCharCode(0x80);
+  while(ascii.length%64!==56)ascii+=String.fromCharCode(0);
+  var words=[];
+  for(i=0;i<ascii.length;i++)words[i>>2]=(words[i>>2]||0)|(ascii.charCodeAt(i)<<((3-i)%4)*8);
+  var nw=ascii.length>>2;
+  words[nw]=Math.floor(bitLen/4294967296);
+  words[nw+1]=bitLen;
+  for(ch=0;ch<words.length/16;ch++){
+    var w=words.slice(ch*16,ch*16+16);
+    for(t=16;t<64;t++){
+      var s0=rotr(w[t-15],7)^rotr(w[t-15],18)^(w[t-15]>>>3);
+      var s1=rotr(w[t-2],17)^rotr(w[t-2],19)^(w[t-2]>>>10);
+      w[t]=(w[t-16]+s0+w[t-7]+s1)|0}
+    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(t=0;t<64;t++){
+      var S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+      var chv=(e&f)^(~e&g);
+      var T1=(h+S1+chv+K[t]+w[t])|0;
+      var S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+      var mj=(a&b)^(a&c)^(b&c);
+      var T2=(S0+mj)|0;
+      h=g;g=f;f=e;e=(d+T1)|0;d=c;c=b;b=a;a=(T1+T2)|0}
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0}
+  var out='';
+  for(i=0;i<8;i++){var x=H[i]>>>0;
+    for(var sh=28;sh>=0;sh-=4)out+=((x>>>sh)&15).toString(16)}
+  return out}
+
+function sha256hex(str){return sha256raw(unescape(encodeURIComponent(str)))}
+function gateHash(salt,pass){return sha256hex('ava::'+salt+'::'+pass)}
+function gateCfg(){var g=DB.settings.adminGate;
+  if(!g||!g.salt||!g.hash){var s='';for(var i=0;i<10;i++)s+='abcdef0123456789'[Math.floor(Math.random()*16)];
+    g={salt:s,hash:gateHash(s,GATE_DEFAULT_PASS),isDefault:true,set:Date.now()};
+    DB.settings.adminGate=g;saveDB()}
+  return g}
+function gateOK(){try{return sessionStorage.getItem('avaGateOK')==='1'}catch(e){return window.__gateOK===true}}
+function gateUnlock(){try{sessionStorage.setItem('avaGateOK','1')}catch(e){}window.__gateOK=true}
+function gateLock(){try{sessionStorage.removeItem('avaGateOK')}catch(e){}window.__gateOK=false;
+  try{actLog('edit','پیشخوان مدیریت قفل شد')}catch(e){}toast('پیشخوان مدیریت قفل شد 🔒','info')}
+function gateVerify(pass){var g=gateCfg();return !!pass&&gateHash(g.salt,pass)===g.hash}
+function gatePrompt(cb){var g=gateCfg();
+  var f=inp({type:'password',ph:'رمز پیشخوان مدیریت…'});
+  var msg=h('div',{class:'mut small',style:'margin-top:6px;min-height:18px'},'');
+  function tryGo(){
+    if(gateVerify(f.value)){md.close();gateUnlock();cb(true);return}
+    f.value='';f.style.borderColor='var(--rose)';f.focus();
+    msg.textContent='✖ رمز درست نیست — دوباره تلاش کنید';
+    try{actLog('edit','تلاش ناموفق برای باز کردن پیشخوان مدیریت')}catch(e){}}
+  f.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();tryGo()}});
+  var md=modal({title:'🔐 ورود به پیشخوان مدیریت',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'برای باز کردن پیشخوان مدیریت، رمز آن را وارد کنید'+(g.isDefault?' — رمز اولیه: «admin1405» (بعد از ورود از بخش «🔐 امنیت پیشخوان» تغییرش دهید)':'')+'.'),
+      h('div',{class:'f2'},fld('رمز',f),h('div',{})),
+      msg),
+    footer:h('div',{class:'row gap6'},
+      h('button',{class:'btn gold',type:'button',onclick:tryGo},'🔓 ورود'),
+      h('button',{class:'btn ghost',type:'button',onclick:function(){md.close();cb(false)}},'انصراف'))});
+  setTimeout(function(){try{f.focus()}catch(e){}},130)}
+function openConsole(){if(gateOK())return openConsoleInner();
+  gatePrompt(function(ok){if(ok)openConsoleInner()})}
+function openConsoleInner(){
   /* v6.8.4: اگر پیشخوان از قبل باز است، دوباره روی هم باز نشود */
   try{if(document.getElementById('adminRoot'))return}catch(e){}
   ensureConsoleCfg();
@@ -6578,6 +6777,8 @@ function openConsole(){
     {id:'brand',t:'ظاهر و برند',ic:'🎨'},
     {id:'backup',t:'پشتیبان‌گیری',ic:'💾'},
     {id:'update',t:'به‌روزرسانی برنامه',ic:'⬆️'},
+    /* v7.2: امنیت پیشخوان — رمز و قفل */
+    {id:'sec',t:'امنیت پیشخوان',ic:'🔐'},
     {id:'about',t:'درباره سیستم',ic:'ℹ️'}];
   side.appendChild(h('div',{class:'aLogo'},h('span',{class:'ic'},DB.settings.logo||'🎨'),
     h('div',{},h('b',{},DB.settings.gallery||'گالری آوا'),h('small',{},'پیشخوان مدیریت'))));
@@ -6604,13 +6805,45 @@ function openConsole(){
     side.appendChild(h('div',{class:'aNavItem','data-sec':s.id,onclick:function(){go(s.id)}},
       h('span',{},s.ic),h('span',{},s.t)))});
   side.appendChild(h('div',{class:'aBack'},
-    h('button',{class:'btn ghost w100',onclick:closeConsole},'← بازگشت به برنامه')));
+    h('button',{class:'btn ghost w100',onclick:closeConsole},'← بازگشت به برنامه'),
+    h('button',{class:'btn ghost w100',type:'button',title:'قفل پیشخوان — باز شدن بعدی رمز می‌خواهد',onclick:function(){gateLock();closeConsole()}},'🔒 قفل پیشخوان')));
   function closeConsole(){root.remove();
     /* v6.8.5: کلیدهای میانبر صفحهٔ جاسازی‌شده داخل پیشخوان باید خنثی شوند */
     try{var p0=$('#page .pagePane.on');applyPaneHotkeys(p0)}catch(e){}
     try{buildNav();refreshStats()}catch(e){}}
   function head(t,sub,extra){
     return h('div',{class:'aTop'},h('div',{},h('h1',{},t),h('div',{class:'sub'},sub)),extra||h('div',{}))}
+  /* ---- v7.2: امنیت پیشخوان — تغییر رمز و قفل ---- */
+  function secSec(){
+    main.innerHTML='';
+    main.appendChild(head('🔐 امنیت پیشخوان','رمز ورود به پیشخوان مدیریت را تغییر دهید یا پیشخوان را همین حالا قفل کنید'));
+    var st=gateOK();
+    main.appendChild(h('div',{class:'card mb8'},h('div',{class:'b mb8'},
+      h('span',{},st?'🔓 وضعیت: باز برای این نشست مرورگر':'🔒 وضعیت: قفل — باز شدن بعدی با رمز'),
+      h('button',{class:'btn ghost sm',type:'button',title:'قفل کردن پیشخوان — باز شدن بعدی رمز می‌خواهد',onclick:function(){gateLock();closeConsole()}},'🔒 قفل همین حالا'))));
+    var f0=inp({type:'password',ph:'رمز فعلی…'}),
+        f1=inp({type:'password',ph:'رمز جدید (حداقل ۴ نویسه)…'}),
+        f2=inp({type:'password',ph:'تکرار رمز جدید…'});
+    var msg=h('div',{class:'mut small',style:'margin-top:8px;min-height:18px'},'');
+    function change(){
+      var g=gateCfg();msg.textContent='';
+      if(!gateVerify(f0.value)){msg.textContent='✖ رمز فعلی درست نیست';f0.focus();return}
+      if(!f1.value||f1.value.length<4){msg.textContent='✖ رمز جدید باید حداقل ۴ نویسه باشد';f1.focus();return}
+      if(f1.value!==f2.value){msg.textContent='✖ تکرار رمز با رمز جدید یکی نیست';f2.focus();return}
+      if(f1.value===f0.value){msg.textContent='✖ رمز جدید نباید با رمز فعلی یکی باشد';f1.focus();return}
+      var s='';for(var i=0;i<10;i++)s+='abcdef0123456789'[Math.floor(Math.random()*16)];
+      g.salt=s;g.hash=gateHash(s,f1.value);g.isDefault=false;g.set=Date.now();
+      saveDB();
+      try{actLog('edit','رمز پیشخوان مدیریت تغییر کرد')}catch(e){}
+      f0.value=f1.value=f2.value='';
+      msg.textContent='✔ رمز پیشخوان با موفقیت تغییر کرد — از باز شدن بعدی همان اعمال می‌شود';
+      toast('رمز پیشخوان مدیریت تغییر کرد ✅','ok')}
+    main.appendChild(h('div',{class:'card'},h('div',{class:'b mb8'},'🔑 تغییر رمز پیشخوان'),
+      h('div',{class:'f2'},fld('رمز فعلی',f0),fld('رمز جدید',f1)),
+      h('div',{class:'f2'},fld('تکرار رمز جدید',f2),h('div',{})),
+      msg,
+      h('div',{class:'row gap6 mt8'},h('button',{class:'btn gold',type:'button',onclick:change},'💾 ذخیرهٔ رمز جدید'))));
+    main.appendChild(h('div',{class:'fhint mt14'},'نکته‌ها: رمز اولیهٔ پیشخوان «admin1405» است — همین‌جا عوضش کنید. باز شدن پیشخوان تا پایان نشست مرورگر معتبر می‌ماند؛ با «🔒 قفل همین حالا» یا بستن مرورگر دوباره رمز می‌خواهد. تلاش‌های ناموفق در «سابقهٔ فعالیت» ثبت می‌شود. رمز با پشتیبان‌گیری منتقل می‌شود؛ اگر رمز را فراموش کردید، در فایل پشتیبان JSON فیلد adminGate را حذف و بازیابی کنید تا رمز به حالت اولیه برگردد.'))}
   function go(id){
     $$('#adminRoot .aNavItem').forEach(function(n){n.classList.toggle('on',n.getAttribute('data-sec')===id)});
     main.innerHTML='';
@@ -6626,6 +6859,8 @@ function openConsole(){
     else if(id==='backup')secBackup();
     /* v6.8.8: به‌روزرسانی برنامه از اینترنت */
     else if(id==='update')secUpdate();
+    /* v7.2: امنیت پیشخوان */
+    else if(id==='sec')secSec();
     else secAbout()}
   /* ---- نمای کلی ---- */
   function countAll(){var ks=['painters','moldmakers','sculptors','molds','sculptures','products','shops','accounts',
