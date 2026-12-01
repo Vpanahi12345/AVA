@@ -813,10 +813,10 @@ body:has(#hotkeyBar.on) .alertPop{bottom:72px}
 try{var _us=null;try{_us=localStorage.getItem('avaGalleryUpdateStaged')}catch(e){}
 var _ui=null;try{_ui=localStorage.getItem('avaGalleryUpdateStagedIdb')}catch(e){}
 if(_us){var _uo=JSON.parse(_us);
-if(_uo&&_uo.html&&_uo.ver&&_uo.ver!=='6.10.5')window.__applyStagedVer=_uo.ver;
-else if(_uo&&_uo.ver&&_uo.ver==='6.10.5')try{localStorage.removeItem('avaGalleryUpdateStaged')}catch(e){}}
-if(_ui&&_ui!=='6.10.5')window.__applyStagedVer=_ui;
-else if(_ui&&_ui==='6.10.5')try{localStorage.removeItem('avaGalleryUpdateStagedIdb')}catch(e){}
+if(_uo&&_uo.html&&_uo.ver&&_uo.ver!=='6.11.1')window.__applyStagedVer=_uo.ver;
+else if(_uo&&_uo.ver&&_uo.ver==='6.11.1')try{localStorage.removeItem('avaGalleryUpdateStaged')}catch(e){}}
+if(_ui&&_ui!=='6.11.1')window.__applyStagedVer=_ui;
+else if(_ui&&_ui==='6.11.1')try{localStorage.removeItem('avaGalleryUpdateStagedIdb')}catch(e){}
 }catch(e){}</script>
 <script>
 try{var _d=JSON.parse(localStorage.getItem('avaGalleryDB_v1')||'null');
@@ -839,7 +839,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <button id="lgBtn" class="btn gold w100">ورود به سیستم ✨</button>
     <div id="lgErr" class="lerr"></div>
     <div id="lgHint" class="lhint"></div>
-    <div class="loginVer">نسخهٔ <span class="num">6.10.5</span></div>
+    <div class="loginVer">نسخهٔ <span class="num">6.11.1</span></div>
   </div>
 </div>
 
@@ -849,7 +849,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <div class="slogo"><span class="slogoIc">🎨</span><div><b>گالری هنری آوا</b><small>مدیریت هوشمند انبار</small></div></div>
     <div class="navSearch"><input id="navSearch" class="inp" type="search" placeholder="🔍 جستجوی منوها…" autocomplete="off"></div>
     <nav id="nav"></nav>
-    <div class="verBadge">نسخهٔ <span class="num">6.10.5</span></div>
+    <div class="verBadge">نسخهٔ <span class="num">6.11.1</span></div>
     <div class="suser" id="sideUser"></div>
   </aside>
   <div id="main">
@@ -1241,6 +1241,8 @@ var MODULES=[
   {id:'expenses',t:'هزینه‌های متفرقه',ic:'💳',admin:false,perm:true},
   {id:'cheques',t:'چک‌ها و بدهی‌ها',ic:'📑',admin:false,perm:true},
   {id:'neseh',t:'نسیه کارگاه',ic:'🧾',admin:false,perm:true},
+  /* v8.0: فاکتور فروش کارگاه — صدور فاکتور از موجودی انبار با چاپ */
+  {id:'shopInv',t:'فاکتور فروش کارگاه',ic:'🖨️',admin:false,perm:true},
   {id:'staffSettle',t:'تسویهٔ نیروها',ic:'🧮',admin:false,perm:true},
   {id:'customers',t:'دفتر مشتریان',ic:'👥',admin:false,perm:true},
   {id:'dueCal',t:'تقویم موعدها',ic:'📅',admin:false,perm:true},
@@ -1597,7 +1599,7 @@ function printDoc(o){var f=$('#printFrame'),d=f.contentDocument||f.contentWindow
   '<div class="phead"><div class="ph1">🎨 '+esc(DB.settings.gallery)+'</div><div class="ph2">'+
   (DB.settings.phone?('تلفن: '+esc(toFa(DB.settings.phone))+'<br>'):'')+'تاریخ چاپ: '+jStr(todayJ())+'</div></div>'+
   '<div class="ptitle">'+esc(o.title)+'</div>'+(o.sub?'<div class="psub">'+esc(o.sub)+'</div>':'')+
-  o.body+'<div class="pfoot"><div class="sig">امضای مسئول</div><div class="sig">امضای مدیر</div></div></body></html>';
+  o.body+'<div class="pfoot">'+(o.sigs?o.sigs.map(function(s){return '<div class="sig">'+esc(s)+'</div>'}).join(''):'<div class="sig">امضای مسئول</div><div class="sig">امضای مدیر</div>')+'</div></body></html>';
   d.open();d.write(html);d.close();
   setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}},350)}
 function printTable(cols,rows){var r=rows.map(function(row){return '<tr>'+cols.map(function(c){return '<td>'+esc(c.g?c.g(row):row[c.k])+'</td>'}).join('')+'</tr>'}).join('');
@@ -2224,7 +2226,7 @@ function migrateDB(){
    ['transfers','date'],['sales','date'],['expenses','date'],['tariff','date'],
    ['cheques','issueDate'],['cheques','dueDate'],['customers','birth'],
    ['orders','orderDate'],['orders','deliveryDate'],['orderPay','date'],['orderPay','chequeDue'],
-   ['neseh','date'],['neseh','due'],['nesehPay','date'],['staffPay','date']].forEach(function(p){
+   ['neseh','date'],['neseh','due'],['nesehPay','date'],['staffPay','date'],['invoices','date']].forEach(function(p){
     var a=DB[p[0]];if(!Array.isArray(a))return;
     a.forEach(function(r){if(!r)return;var d=normJDate(r[p[1]]);
       if(d&&r[p[1]]!==d){r[p[1]]=d;_dFix++}})});
@@ -2278,6 +2280,8 @@ function migrateDB(){
   if(!Array.isArray(DB.orderPay))DB.orderPay=[];
   if(!Array.isArray(DB.staffPay))DB.staffPay=[];
   if(!Array.isArray(DB.actLog))DB.actLog=[];
+  /* v8.0: فاکتور فروش کارگاه */
+  if(!Array.isArray(DB.invoices))DB.invoices=[];
   if(!DB.settings.statusLabels)DB.settings.statusLabels={};
   if(!DB.settings.payLabels)DB.settings.payLabels={};
   if(!DB.settings.acks)DB.settings.acks={};
@@ -2682,7 +2686,9 @@ function calcW(){var inQ=0,inV=0,outQ=0,byP={},k;
     val+=st.q*(tin?tv/tin:0);items++;curQ+=st.q}})(k)}
   return{inQ:inQ,inV:inV,outQ:outQ,val:val,items:items,curQ:curQ}}
 function stockOf(pid){var i=0;DB.warehouseIn.forEach(function(e){if(e.productId===pid)i+=e.qty});
-  DB.transfers.forEach(function(t){if(t.productId===pid)i-=t.qty});return i}
+  DB.transfers.forEach(function(t){if(t.productId===pid)i-=t.qty});
+  /* v8.0: فاکتورهای فروش کارگاه هم از موجودی کم می‌شوند (فکتورهای لغوشده نه) */
+  (DB.invoices||[]).forEach(function(v){if(v&&v.status!=='cancel')(v.items||[]).forEach(function(it){if(it.productId===pid)i-=toNum(it.qty)})});return i}
 function nameOfById(arr,id){var x=arr.find(function(a){return a.id===id});return x?(x.name||x.bankName||'—'):'—'}
 /* آخرین (جدیدترین) تعرفهٔ مصوب یک قلم از «تعرفه‌های مصوب»
    v6.8.8 (رفع باگ «ویرایش گروهی تعرفه درست کار نمی‌کند»): مقایسه با >= — اگر برای
@@ -2775,21 +2781,20 @@ PAGES.warehouse={render:function(pg){
         {t:'موجودی',g:function(r){return h('span',{},h('b',{class:r.st>0?'greenTx':'redTx'},fmtN(r.st)),
           (toNum(r.p.minStock)>0&&r.st<=toNum(r.p.minStock))?h('span',{class:'badge bg-red',style:'font-size:10.5px;margin-inline-start:5px'},'⚠️ زیر حد'):null)}},
         {t:'حد هشدار',g:function(r){return toNum(r.p.minStock)>0?fmtN(toNum(r.p.minStock)):'—'}},
-        {t:'میانگین قیمت خرید',g:function(r){return fmtM(r.avg)}},
+        /* v8.1: ستون قیمت تمام‌شده به درخواست کاربر حذف شد */
         {t:'ارزش موجودی',g:function(r){return h('b',{class:'goldTx'},fmtM(Math.max(0,r.st)*r.avg))}}];
       box.appendChild(table(cols,rows,{emoji:'📦',pager:'stockList',
         emptyMsg:hideZero.checked?'همهٔ محصولات یا موجودی صفر دارند یا یافت نشدند':'محصولی ثبت نشده — از تب «ورود کالا» شروع کنید',
         /* v6.4 (درخواست ۱۱): مرتب‌سازی بر اساس نام، قیمت و موجودی */
         sorts:[{label:'نام',cmp:function(a,b){var x=norm(a.p.name),y=norm(b.p.name);return x<y?-1:x>y?1:0}},
-          {label:'قیمت خرید',cmp:function(a,b){return a.avg-b.avg}},
           {label:'موجودی',cmp:function(a,b){return a.st-b.st}}]}))}
     function csvSel(){var ids=Object.keys(sel);if(!ids.length){toast('اول محصولاتی را تیک بزنید','err');return}
-      var lines=[['کد','نام محصول','نوع','موجودی','میانگین قیمت خرید','ارزش موجودی'].join(',')];
+      var lines=[['کد','نام محصول','نوع','موجودی','ارزش موجودی'].join(',')];
       DB.products.filter(function(p){return sel[p.id]===true}).forEach(function(p){
         var st=Math.max(0,stockOf(p.id)),tin=0,tv=0;
         DB.warehouseIn.forEach(function(e){if(e.productId===p.id){tin+=e.qty;tv+=e.total}});
         var avg=tin?tv/tin:(p.price||0);
-        lines.push([p.code||'',('"'+String(p.name).replace(/"/g,'""')+'"'),p.type||'',st,Math.round(avg),Math.round(st*avg)].join(','))});
+        lines.push([p.code||'',('"'+String(p.name).replace(/"/g,'""')+'"'),p.type||'',st,Math.round(st*avg)].join(','))});
       download('AvaGallery-Stock-'+jStrLatin(todayJ()).replace(/\//g,'-')+'.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
       toast('خروجی CSV '+fmtN(ids.length)+' محصول دانلود شد 💾')}
     q.addEventListener('input',debounce(draw,200));draw();
@@ -3809,6 +3814,260 @@ function nesehRecPrint(rec){
     printTable([{t:'کد',k:'c'},{t:'تاریخ',k:'d'},{t:'مبلغ',k:'a'},{t:'توضیح',k:'n'}],
       sortByDate(pays).map(function(p){return{c:p.code,d:jStr(p.date),a:fmtM(toNum(p.amount)),n:p.note||'—'}}));
   printDoc({title:'رسید نسیهٔ '+rec.code,sub:DB.settings.gallery,body:bodyHtml})}
+
+/* ═══════════════ v8.0: فاکتور فروش کارگاه ═══════════════
+   صدور فاکتور فروش از موجودی انبار: کالا را از انبار انتخاب می‌کنید، قیمت واحد
+   خودکار می‌آید (قیمت فروش محصول، وگرنه آخرین تعرفهٔ مصوب)، فقط تعداد را وارد
+   می‌کنید؛ تخفیف درصدی روی کل فاکتور و روش پرداخت؛ با ثبت فاکتور موجودی
+   انبار خودکار کم می‌شود و با لغو/حذف دوباره برمی‌گردد. چاپ فاکتور رسمی با
+   کد و تاریخ و مبلغ به حروف دارد. */
+/* مجموع فروش وضعیت‌دار (فکتورهای لغوشده حذف) */
+function invOkList(){return (DB.invoices||[]).filter(function(v){return v&&v.status!=='cancel'})}
+/* چاپ فاکتور فروش */
+function invPrint(v){
+  var fin=toNum(v.final);
+  var rows=(v.items||[]).map(function(it,i){return{i:fmtN(i+1),c:it.code||'—',d:it.name||'—',
+    q:fmtN(toNum(it.qty)),p:fmtM(toNum(it.price)),
+    t:fmtM(toNum(it.qty)*toNum(it.price))}});
+  var bodyHtml='<div class="psum"><div><b>'+esc(v.customer||'—')+'</b>خریدار</div><div><b>'+jStr(v.date)+'</b>تاریخ فاکتور</div><div><b>'+toFa(v.code)+'</b>شمارهٔ فاکتور</div></div>'+
+    '<div class="smallT" style="margin:2px 0 8px">'+
+    (v.phone?('تلفن خریدار: '+esc(toFa(v.phone))+' — '):'')+
+    (v.payMethod?('روش پرداخت: '+esc(v.payMethod)+' — '):'')+
+    (v.note?('توضیح: '+esc(v.note)):'')+'</div>'+
+    printTable([{t:'ردیف',k:'i'},{t:'کد کالا',k:'c'},{t:'شرح کالا',k:'d'},{t:'تعداد',k:'q'},{t:'قیمت واحد',k:'p'},{t:'جمع (تومان)',k:'t'}],rows)+
+    '<table style="margin-top:10px"><tbody>'+
+    '<tr><th>جمع اقلام</th><td>'+fmtM(toNum(v.gross))+'</td><th>تخفیف فاکتور'+(toNum(v.discPct)?(' ('+fmtN(toNum(v.discPct))+'٪)'):'')+'</th><td>'+fmtM(toNum(v.discTotal))+'</td></tr>'+
+    '<tr><th>مبلغ نهایی</th><td><b>'+fmtM(fin)+'</b></td><th>مبلغ به حروف</th><td>'+esc(numToFaWords(fin))+' تومان</td></tr>'+
+    '</tbody></table>'+
+    (v.status==='cancel'?'<div style="color:#e11d48;font-weight:800;margin-top:10px">⚠ این فاکتور لغو شده و از فروش و موجودی انبار حذف است</div>':'');
+  printDoc({title:'فاکتور فروش '+toFa(v.code),sub:DB.settings.gallery,body:bodyHtml,sigs:['امضای فروشنده','امضای خریدار']})}
+/* لغو / فعال‌سازی فاکتور */
+function invToggleCancel(v,after){var toC=v.status!=='cancel';
+  confirmBox(toC?
+    'فاکتور '+toFa(v.code)+' لغو شود؟ مبلغ فروش از گزارش‌ها حذف و موجودی کالاها به انبار برمی‌گردد؛ خود رکورد نگه داشته می‌شود.'
+    :'فاکتور '+toFa(v.code)+' دوباره فعال شود؟ موجودی دوباره از انبار کم می‌شود.',{danger:toC})
+    .then(function(ok){if(!ok)return;
+      v.status=toC?'cancel':'ok';
+      actLog(toC?'delete':'new',toC?('لغو فاکتور فروش '+v.code+' — '+(v.customer||'')):('فعال‌سازی دوبارهٔ فاکتور فروش '+v.code));
+      saveDB();if(after)after();
+      toast(toC?'فاکتور لغو شد — موجودی به انبار برگشت ✅':'فاکتور فعال شد ✅')})}
+/* پنجرهٔ صدور/ویرایش فاکتور */
+function invOpenForm(id,after){
+  var r=id?DB.invoices.find(function(x){return x.id===id}):null;
+  var prods=(DB.products||[]).slice().sort(function(a,b){return nameKey(a.name)<nameKey(b.name)?-1:1});
+  var fC=inp({value:r?r.customer:'',ph:'نام خریدار…'});
+  try{var dl=document.createElement('datalist');dl.id='invCustDL'+(id||'new');
+    (DB.customers||[]).forEach(function(c){var o=document.createElement('option');o.value=c.name;dl.appendChild(o)});
+    document.body.appendChild(dl);fC.setAttribute('list',dl.id);
+    setTimeout(function(){try{dl.remove()}catch(e){}},60000)}catch(e){}
+  var fP=inp({value:r?(r.phone||''):'',ph:'تلفن خریدار (اختیاری)'});
+  var fD=jDateInp(r?r.date:todayJ());
+  var fM=selEl([{value:'',label:'— انتخاب —'},{value:'نقدی',label:'نقدی'},{value:'کارت',label:'کارت'},{value:'چک',label:'چک'},{value:'سایر',label:'سایر'}],r?(r.payMethod||''):'');
+  var rows=(r&&r.items&&r.items.length)?JSON.parse(JSON.stringify(r.items)):[{productId:'',name:'',code:'',qty:1,price:0,disc:0}];
+  /* v8.1: تخفیف درصدی روی کل فاکتور + حذف پرداخت‌شده/مانده */
+  var fDisc=inp({type:'number',value:r?(r.discPct||0):0});
+  var fN=inp({value:r?(r.note||''):'',ph:'توضیح روی فاکتور (اختیاری)'});
+  var itemsBox=h('div',{});
+  var totBar=h('div',{class:'row gap6 wrap',style:'margin-top:9px'});
+  function prodById(pid){return (DB.products||[]).find(function(x){return x.id===pid})||null}
+  /* موجودی قابل فروش برای کالا هنگام ویرایش: چون فاکتور فعلی از انبار کم کرده، همان مقدار به موجودی اضافه می‌شود */
+  function stockAvail(pid){var st=stockOf(pid);
+    if(r&&r.status!=='cancel')(r.items||[]).forEach(function(it){if(it.productId===pid)st+=toNum(it.qty)});
+    return st}
+  function sumAll(){var g=0;rows.forEach(function(it){g+=toNum(it.qty)*toNum(it.price)-toNum(it.disc)});return g}
+  function finAll(){var p=Math.min(100,Math.max(0,toNum(fDisc.value)));return Math.round(sumAll()*(1-p/100))}
+  function totUp(){var g=sumAll(),p=Math.min(100,Math.max(0,toNum(fDisc.value))),d=Math.round(g*p/100),fin=Math.max(0,Math.round(g-d));
+    totBar.innerHTML='';
+    totBar.appendChild(h('span',{class:'badge bg-gold',style:'font-size:13.5px;padding:7px 13px'},'جمع اقلام: '+fmtM(g)));
+    totBar.appendChild(h('span',{class:'badge bg-violet',style:'font-size:13.5px;padding:7px 13px'},p?('تخفیف '+fmtN(p)+'٪: '+fmtM(d)):'تخفیف: ۰'));
+    totBar.appendChild(h('span',{class:'badge bg-green',style:'font-size:13.5px;padding:7px 13px'},'مبلغ نهایی: '+fmtM(fin)));
+    return fin}
+  function drawItems(){itemsBox.innerHTML='';
+    var tb=h('tbody');
+    var tbl=h('table',{class:'tbl'},h('thead',{},h('tr',{},
+      h('th',{},'کالا (از انبار)'),h('th',{},'موجودی'),h('th',{},'تعداد'),h('th',{},'قیمت واحد'),h('th',{},'جمع'),h('th',{},'—'))),tb);
+    rows.forEach(function(it,i){
+      var sI=selEl([{value:'',label:'— انتخاب کالا —'}].concat(prods.map(function(p){return{value:p.id,label:(p.code?p.code+' — ':'')+p.name}})),it.productId||'');
+      var stTd=h('td',{class:'mut small'});
+      var qI=inp({type:'number',value:it.qty==null?1:it.qty});qI.style.minWidth='72px';
+      var pI=moneyInp({value:it.price||0});
+      var sumTd=h('td',{class:'goldTx'});
+      function stUp(){var p=prodById(it.productId);stTd.innerHTML='';
+        if(p){var av=stockAvail(p.id);
+          stTd.appendChild(h('span',{style:av>0?'color:var(--green)':'color:var(--rose)'},fmtN(av)+' عدد'))}
+        else stTd.appendChild(h('span',{class:'mut small'},'—'))}
+      function pick(){it.productId=sI.value;var p=prodById(it.productId);
+        if(p){it.name=p.name;it.code=p.code||'';
+          if(!(toNum(it.price)>0)){it.price=(p.price>0?p.price:((latestTariff(p.id,'product')||{}).price||0));
+            pI.value=String(it.price)}}
+        stUp();sumUp()}
+      function sumUp(){it.qty=Math.max(0,toNum(qI.value));it.price=Math.max(0,toNum(pI.value));it.disc=0;
+        sumTd.textContent=fmtM(it.qty*it.price);totUp()}
+      sI.addEventListener('change',pick);
+      qI.addEventListener('input',sumUp);pI.addEventListener('input',sumUp);
+      var delB=h('button',{class:'btn ghost sm',type:'button',title:'حذف ردیف',
+        onclick:function(){rows.splice(i,1);drawItems();totUp()}},'🗑');
+      tb.appendChild(h('tr',{},h('td',{},sI),stTd,h('td',{},qI),h('td',{},pI),sumTd,h('td',{},delB)));
+      stUp()});
+    tbl.appendChild(tb);itemsBox.appendChild(tbl);
+    itemsBox.appendChild(h('div',{class:'row gap6',style:'margin-top:7px'},
+      h('button',{class:'btn sm',type:'button',onclick:function(){rows.push({productId:'',name:'',code:'',qty:1,price:0,disc:0});drawItems()}},'+ افزودن کالا'),
+      h('span',{class:'mut small'},'کالا را انتخاب کنید؛ قیمت واحد خودکار از قیمت فروش محصول (یا آخرین تعرفهٔ مصوب) می‌آید — فقط تعداد را وارد کنید. قیمت‌ها در صورت لزوم قابل ویرایش‌اند.')))}
+  drawItems();totUp();
+  fDisc.addEventListener('input',totUp);
+  function save(){
+    var customer=norm(fC.value);
+    if(!customer){toast('نام خریدار را وارد کنید','err');return}
+    var items=[];
+    rows.forEach(function(it){var q=Math.max(0,toNum(it.qty));
+      if(q<=0)return;
+      var p=it.productId?prodById(it.productId):null;
+      items.push({productId:p?p.id:(it.productId||''),name:p?p.name:(it.name||'کالا'),code:p?(p.code||''):(it.code||''),
+        qty:q,price:Math.max(0,toNum(it.price)),disc:0})});
+    if(!items.length){toast('حداقل یک کالا با تعداد بیشتر از صفر وارد کنید','err');return}
+    function stockForSave(pid){var st=stockOf(pid);
+      if(r&&r.status!=='cancel')(r.items||[]).forEach(function(x){if(x.productId===pid)st+=toNum(x.qty)});
+      return st}
+    var low=items.filter(function(it){return it.productId&&it.qty>stockForSave(it.productId)});
+    function doSave(){
+      var g=0;items.forEach(function(x){g+=x.qty*x.price});
+      var p=Math.min(100,Math.max(0,toNum(fDisc.value))),d=Math.round(g*p/100),fin=Math.max(0,g-d);
+      var date=getJVal(fD)||todayJ();
+      if(!r){var v={id:uid('si'),code:nextCode('SI'),date:date,customer:customer,phone:norm(fP.value),
+          items:items,gross:g,discTotal:d,discPct:p,final:fin,paid:fin,payMethod:fM.value||'',note:norm(fN.value),status:'ok'};
+        DB.invoices.push(v);
+        actLog('new','فاکتور فروش '+v.code+' — '+customer+' ('+fmtM(fin)+')');
+        toast('فاکتور '+toFa(v.code)+' به مبلغ '+fmtM(fin)+' ثبت شد ✅ — موجودی انبار کم شد')}
+      else{r.customer=customer;r.phone=norm(fP.value);r.date=date;r.items=items;r.gross=g;r.discTotal=d;r.discPct=p;r.final=fin;r.paid=fin;r.payMethod=fM.value||'';r.note=norm(fN.value);
+        actLog('edit','ویرایش فاکتور فروش '+r.code+' — '+customer);
+        toast('فاکتور '+toFa(r.code)+' ویرایش شد ✅ — موجودی انبار به‌روز شد')}
+      saveDB();md.close();if(after)after()}
+    if(low.length)confirmBox('موجودی انبار برای «'+low.map(function(x){return x.name||x.code||'کالا'}).join('، ')+'» کافی نیست. با این حال ثبت شود؟ (موجودی همین کالاها در انبار منفی نمایش داده می‌شود)',{danger:true})
+      .then(function(ok){if(ok)doSave()});
+    else doSave()}
+  var md=modal({title:(r?'✏️ ویرایش فاکتور '+toFa(r.code):'🧾 صدور فاکتور فروش کارگاه'),size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'کالاها از موجودی انبار انتخاب می‌شوند؛ قیمت واحد خودکار می‌آید و شما فقط تعداد را وارد می‌کنید. با ثبت فاکتور، موجودی انبار خودکار کم می‌شود و با لغو یا حذف فاکتور دوباره برمی‌گردد.'),
+      h('div',{class:'f2'},fld('خریدار',fC,null,1),fld('تلفن خریدار',fP)),
+      h('div',{class:'f2'},fld('تاریخ فاکتور',fD,null,1),fld('روش پرداخت',fM)),
+      h('div',{class:'b mb8',style:'margin-top:6px'},'🧺 اقلام فاکتور'),
+      itemsBox,totBar,
+      h('div',{class:'f2',style:'margin-top:9px'},fld('تخفیف کل فاکتور (درصد)',fDisc,'مثلاً ۲۰ یعنی ۲۰٪ از کل فاکتور کسر می‌شود'),fld('توضیح روی فاکتور',fN))),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ثبت فاکتور'))});
+  return md}
+/* صفحهٔ ماژول */
+PAGES.shopInv={render:function(pg){
+  pg.appendChild(pageHead('فاکتور فروش کارگاه','صدور فاکتور فروش از موجودی انبار با قیمت خودکار، چاپ فاکتور رسمی برای مشتری و گزارش پرفروش‌ها'));
+  var cur='list',body=h('div',{});
+  pg.appendChild(tabsEl([{id:'list',t:'📝 فاکتورها'},{id:'top',t:'🏆 پرفروش‌ها'}],cur,function(id){cur=id;show()}));
+  pg.appendChild(body);
+  function show(){body.innerHTML='';if(cur==='list')showList();else showTop()}
+  /* ---------- تب فاکتورها ---------- */
+  function showList(){
+    var sumCard=h('div',{class:'grid4 mb8'});var box=h('div',{});
+    body.appendChild(sumCard);body.appendChild(box);
+    var fQ=inp({ph:'🔍 جستجو… (شماره، مشتری، تلفن، کالا)'});fQ.style.maxWidth='250px';
+    fQ.addEventListener('input',debounce(draw,200));
+    var fSt=selEl([{value:'ok',label:'ثبت‌شده'},{value:'cancel',label:'لغوشده'},{value:'all',label:'همه'}],'ok');
+    fSt.addEventListener('change',draw);
+    function list(){var q=norm(fQ.value);
+      return (DB.invoices||[]).filter(function(v){
+        if(fSt.value!=='all'&&v.status!==(fSt.value==='ok'?'ok':'cancel'))return false;
+        if(!q)return true;
+        return matchWild(q,v.code||'')||matchWild(q,v.customer||'')||matchWild(q,v.phone||'')||
+          (v.items||[]).some(function(it){return matchWild(q,it.name||'')||matchWild(q,it.code||'')})})
+        .sort(function(a,b){return jCmp(b.date,a.date)})}
+    function stat(){var ok=invOkList();var fin=0,disc=0;
+      ok.forEach(function(v){fin+=toNum(v.final);disc+=toNum(v.discTotal)});
+      sumCard.innerHTML='';
+      sumCard.appendChild(statCard('🧾',ok.length,'فاکتورهای ثبت‌شده'));
+      sumCard.appendChild(statCard('🏷️',disc,'جمع تخفیف‌ها','var(--violet)'));
+      sumCard.appendChild(statCard('💰',fin,'جمع فروش نهایی','var(--gold)'));
+      sumCard.appendChild(statCard('📊',ok.length?Math.round(fin/ok.length):0,'میانگین مبلغ هر فاکتور','var(--blue)'))}
+    function draw(){stat();box.innerHTML='';
+      var addB=h('button',{class:'btn gold',onclick:function(){invOpenForm(null,draw)}},'+ صدور فاکتور جدید');
+      box.appendChild(h('div',{class:'spread wrap mb8'},
+        h('div',{class:'row gap6 wrap'},
+          h('div',{style:'min-width:160px'},fld('وضعیت',fSt)),fQ),
+        h('div',{class:'row gap6'},csvBtn('خروجی CSV فاکتورها',
+          [{t:'کد',k:'code'},{t:'تاریخ',f:function(v){return jStrLatin(v.date)}},{t:'خریدار',k:'customer'},
+           {t:'تلفن',f:function(v){return v.phone||''}},{t:'تعداد اقلام',f:function(v){return (v.items||[]).length}},
+           {t:'جمع اقلام',f:function(v){return toNum(v.gross)}},{t:'تخفیف',f:function(v){return toNum(v.discTotal)}},
+           {t:'مبلغ نهایی',f:function(v){return toNum(v.final)}},
+           {t:'وضعیت',f:function(v){return v.status==='cancel'?'لغوشده':'ثبت‌شده'}}],list),addB)));
+      var rows=list();
+      if(!rows.length){box.appendChild(emptyBox('هنوز فاکتوری ثبت نشده — با «+ صدور فاکتور جدید» اولین فروش کارگاه را صادر کنید','🖨️'));return}
+      var act=function(v){return h('div',{style:'display:flex;gap:6px;justify-content:flex-end'},
+        h('button',{class:'btn ghost sm',title:'چاپ فاکتور',onclick:function(){invPrint(v)}},'🖨️'),
+        h('button',{class:'btn ghost sm',title:'ویرایش',onclick:function(){invOpenForm(v.id,draw)}},'✏️'),
+        h('button',{class:'btn sm',title:v.status==='cancel'?'فعال‌سازی دوباره':'لغو فاکتور',onclick:function(){invToggleCancel(v,draw)}},v.status==='cancel'?'✅':'🚫'),
+        delBtn('این فاکتور برای همیشه حذف شود؟ موجودی کالاها به انبار برمی‌گرداند و گزارش‌ها به‌روز می‌شوند.',function(){
+          DB.invoices=DB.invoices.filter(function(x){return x.id!==v.id});
+          actLog('delete','حذف فاکتور فروش '+v.code+' — '+(v.customer||''));
+          saveDB();draw()}))};
+      box.appendChild(table([
+        {t:'کد',g:function(v){return h('b',{},toFa(v.code))}},
+        {t:'تاریخ',g:function(v){return jStr(v.date)}},
+        {t:'خریدار',g:function(v){return h('b',{},v.customer||'—')}},
+        {t:'اقلام',g:function(v){return h('span',{class:'mut small'},(v.items||[]).map(function(it){return (it.name||'—')+' ×'+fmtN(toNum(it.qty))}).join('، '))}},
+        {t:'جمع اقلام',g:function(v){return fmtM(v.gross)}},
+        {t:'تخفیف',g:function(v){return toNum(v.discTotal)?fmtM(v.discTotal):'—'}},
+        {t:'مبلغ نهایی',g:function(v){return h('b',{},fmtM(v.final))}},
+        {t:'وضعیت',g:function(v){return v.status==='cancel'?h('span',{class:'badge',style:'background:var(--rose)'},'لغوشده'):h('span',{class:'badge bg-green'},'ثبت‌شده')}},
+        {t:'توضیح',g:function(v){return v.note||'—'}}],
+        rows,{pager:'invList',emoji:'🖨️',actions:act}))}
+    draw()}
+  /* ---------- تب پرفروش‌ها ---------- */
+  function showTop(){
+    var fFrom=jDateInp(jFromGOffset(-30)),fTo=jDateInp(todayJ());
+    var area=h('div',{class:'mt14'});
+    body.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap',style:'align-items:flex-end'},
+      h('div',{style:'min-width:150px'},fld('از',fFrom)),h('div',{style:'min-width:150px'},fld('تا',fTo)),
+      h('div',{style:'margin-bottom:11px'},h('div',{class:'row gap6'},
+        h('button',{class:'btn gold',onclick:run},'👁 نمایش'),
+        h('button',{class:'btn green',onclick:function(){if(!window._invTopPrint)run();window._invTopPrint()}},'🖨️ چاپ'),
+        h('button',{class:'btn',onclick:function(){if(!window._invTopPrint)run();pdfSave('گزارش پرفروش‌های کارگاه',function(){window._invTopPrint()})}},'📄 ذخیره PDF'))))));
+    body.appendChild(area);
+    function agg(){var rng=rangeFromInputs(fFrom,fTo);
+      var by={};
+      invOkList().filter(function(v){return inRange(normJDate(v.date).g,rng.from,rng.to)})
+        .forEach(function(v){(v.items||[]).forEach(function(it){
+          var k=(it.productId||it.name||'')+'|'+(it.code||'');
+          var x=by[k]||(by[k]={pid:it.productId||'',name:it.name||'—',code:it.code||'',q:0,amt:0,n:0});
+          x.q+=toNum(it.qty);x.amt+=toNum(it.qty)*toNum(it.price)-(toNum(it.disc)||0);x.n++})});
+      return Object.keys(by).map(function(k){return by[k]})}
+    function run(){area.innerHTML='';
+      var rows=agg().sort(function(a,b){return b.q-a.q});
+      var rng=rangeFromInputs(fFrom,fTo);
+      var invs=invOkList().filter(function(v){return inRange(normJDate(v.date).g,rng.from,rng.to)});
+      var fin=invs.reduce(function(s,v){return s+toNum(v.final)},0);
+      area.appendChild(h('div',{class:'grid3 mb8'},
+        statCard('🧾',invs.length,'تعداد فاکتورهای بازه'),
+        statCard('💰',fin,'جمع فروش نهایی بازه','var(--gold)'),
+        statCard('🧺',rows.reduce(function(s,r){return s+r.q},0),'جمع تعداد کالای فروخته‌شده','var(--teal)')));
+      if(rows.length){
+        var cc=h('div',{class:'card chartCard mb8'},h('div',{class:'b mb8'},'📊 پرفروش‌ترین کالاها (بر اساس تعداد)'));
+        var cv=h('canvas',{height:'265'});cc.appendChild(cv);cc.appendChild(legendBox([{name:'تعداد فروش',color:'#f0b429'}]));
+        area.appendChild(cc);
+        setTimeout(function(){drawBar(cv,{labels:rows.slice(0,10).map(function(r){return (r.name||'').split(' ')[0]}),
+          series:[{name:'تعداد فروش',values:rows.slice(0,10).map(function(r){return r.q}),color:'#f0b429'}]})},30)}
+      area.appendChild(h('div',{class:'card'},h('div',{class:'b mb8'},'🏆 پرفروش‌های بازه — به ترتیب تعداد فروش')));
+      if(!rows.length){area.appendChild(emptyBox('در این بازه فروشی ثبت نشده است','🏆'));window._invTopPrint=null;return}
+      area.appendChild(table([
+        {t:'کالا',g:function(r){return h('b',{},r.name)}},
+        {t:'کد',g:function(r){return r.code||'—'}},
+        {t:'تعداد فروش',g:function(r){return h('b',{class:'goldTx'},fmtN(r.q))}},
+        {t:'مبلغ کل',g:function(r){return fmtM(r.amt)}},
+        {t:'در چند فاکتور',g:function(r){return fmtN(r.n)+' فاکتور'}}],
+        rows,{emoji:'🏆',pager:'invTop',emptyMsg:'در این بازه فروشی ثبت نشده است'}));
+      window._invTopPrint=function(){
+        printDoc({title:'گزارش پرفروش‌های کارگاه',sub:DB.settings.gallery,
+          body:'<div class="psum"><div><b>'+jStr(getJVal(fFrom))+'</b>از تاریخ</div><div><b>'+jStr(getJVal(fTo))+'</b>تا تاریخ</div><div><b>'+fmtN(rows.length)+'</b>تعداد کالا</div></div>'+
+            printTable([{t:'کالا',k:'n'},{t:'کد',k:'c'},{t:'تعداد فروش',k:'q'},{t:'مبلغ کل',k:'a'},{t:'در چند فاکتور',k:'n2'}],
+              rows.map(function(r){return{n:r.name,c:r.code||'—',q:fmtN(r.q),a:fmtM(r.amt),n2:fmtN(r.n)}}))})}}
+    run()}
+  show();
+}};
 
 PAGES.neseh={render:function(pg){
   pg.appendChild(pageHead('نسیه کارگاه','ثبت خروج نسیهٔ محصولات از کارگاه و پرداخت‌های بعدی + گزارش بدهکاران با چاپ'));
@@ -5371,10 +5630,10 @@ function financeRows(year){var income=[],expense=[];
 PAGES.reports={render:function(pg){
   pg.appendChild(pageHead('گزارش‌های حرفه‌ای','گردش وجوه چندساله، فروش فروشگاه‌ها، ورود و خروج انبار و هزینه‌ها — همه با چاپ'));
   var cur='fin';var body=h('div',{});
-  pg.appendChild(tabsEl([{id:'fin',t:'💰 گردش وجوه (امسال و سال‌های گذشته)'},{id:'shop',t:'🏪 فروش فروشگاه‌ها'},{id:'wh',t:'📦 ورود و خروج انبار'},{id:'exp',t:'💸 گزارش هزینه‌ها'},{id:'plist',t:'🏷️ لیست قیمت محصولات'}],
+  pg.appendChild(tabsEl([{id:'fin',t:'💰 گردش وجوه (امسال و سال‌های گذشته)'},{id:'shop',t:'🏪 فروش فروشگاه‌ها'},{id:'wh',t:'📦 ورود و خروج انبار'},{id:'exp',t:'💸 گزارش هزینه‌ها'},{id:'plist',t:'🏷️ لیست قیمت محصولات'},{id:'inv',t:'🧾 فاکتورهای صادره'}],
     cur,function(id){cur=id;show()}));
   pg.appendChild(body);
-  function show(){body.innerHTML='';if(cur==='fin')fin();else if(cur==='shop')shop();else if(cur==='wh')whr();else if(cur==='exp')expr();else plist()}
+  function show(){body.innerHTML='';if(cur==='fin')fin();else if(cur==='shop')shop();else if(cur==='wh')whr();else if(cur==='exp')expr();else if(cur==='inv')invRep();else plist()}
   function fin(){var years=yearsWithData();var curY=years[years.length-1];
     var fY=selEl(years.map(function(y){return{value:y,label:'سال '+toFa(y)}}),curY);
     var area=h('div',{class:'mt14'});
@@ -5544,6 +5803,139 @@ PAGES.reports={render:function(pg){
         pdfSave('گزارش هزینه‌های متفرقه',function(){window._expPrint()})}},'📄 ذخیره PDF');
       area.insertBefore(h('div',{class:'row gap6 mb8'},pb,pb2),area.firstChild)}}
 
+
+  /* ═════════ v8.0: گزارش فاکتورهای صادره ═════════
+     خلاصهٔ فاکتورها + ریز کالاهای فروخته‌شده: کدام کالا در کدام فاکتور، چند فروخته
+     شد، چه تاریخی + پرفروش‌های بازه — با چاپ و PDF و CSV و تاریخچهٔ گزارش‌ها */
+  function invRep(){
+    var fFrom=jDateInp(jFromGOffset(-90)),fTo=jDateInp(todayJ());
+    var fQ=inp({ph:'🔍 جستجو (شماره، مشتری، کالا)…'});fQ.style.maxWidth='220px';
+    var fSt=selEl([{value:'ok',label:'ثبت‌شده'},{value:'cancel',label:'لغوشده'},{value:'all',label:'همه'}],'ok');
+    var fView=selEl([{value:'sum',label:'📋 خلاصهٔ فاکتورها'},{value:'items',label:'🧺 ریز کالاهای فروخته‌شده'}],'sum');
+    var area=h('div',{class:'mt14'});
+    body.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap',style:'align-items:flex-end'},
+      h('div',{style:'min-width:150px'},fld('از',fFrom)),h('div',{style:'min-width:150px'},fld('تا',fTo)),
+      h('div',{style:'min-width:170px'},fld('نوع گزارش',fView)),h('div',{style:'min-width:140px'},fld('وضعیت',fSt)),fQ,
+      h('div',{style:'margin-bottom:11px'},h('div',{class:'row gap6'},
+        h('button',{class:'btn gold',onclick:function(){run(true)}},'👁 نمایش'),
+        h('button',{class:'btn green',onclick:function(){if(!window._invRepPrint)run(false);window._invRepPrint()}},'🖨️ چاپ گزارش'),
+        h('button',{class:'btn',onclick:function(){if(!window._invRepPrint)run(false);pdfSave('گزارش فاکتورهای صادره',function(){window._invRepPrint()})}},'📄 ذخیره PDF'),
+        h('button',{class:'btn',onclick:function(){repHistModal('inv',area)}},'🗂 گزارش‌های ذخیره‌شده'))))));
+    body.appendChild(area);
+    function filtered(){var rng=rangeFromInputs(fFrom,fTo);var q=norm(fQ.value);
+      return (DB.invoices||[]).filter(function(v){
+        if(fSt.value!=='all'&&v.status!==(fSt.value==='ok'?'ok':'cancel'))return false;
+        if(!inRange(normJDate(v.date).g,rng.from,rng.to))return false;
+        if(!q)return true;
+        return matchWild(q,v.code||'')||matchWild(q,v.customer||'')||matchWild(q,v.phone||'')||
+          (v.items||[]).some(function(it){return matchWild(q,it.name||'')||matchWild(q,it.code||'')})})}
+    function itemRows(list){var out=[];
+      list.slice().sort(function(a,b){return jCmp(a.date,b.date)}).forEach(function(v){
+        (v.items||[]).forEach(function(it){
+          out.push({code:v.code,date:v.date,cust:v.customer||'—',icode:it.code||'—',name:it.name||'—',
+            qty:toNum(it.qty),price:toNum(it.price),disc:toNum(it.disc)||0,
+            sum:toNum(it.qty)*toNum(it.price)-(toNum(it.disc)||0)})})});
+      return out}
+    function aggRows(ir){var by={};
+      ir.forEach(function(x){var k=x.icode+'|'+x.name;
+        var b=by[k]||(by[k]={icode:x.icode,name:x.name,q:0,amt:0,n:0});
+        b.q+=x.qty;b.amt+=x.sum;b.n++});
+      return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return b.q-a.q})}
+    function sums(list){var fin=0,disc=0;
+      list.forEach(function(v){fin+=toNum(v.final);disc+=toNum(v.discTotal)});
+      return{fin:fin,disc:disc}}
+    function run(saveIt){area.innerHTML='';
+      var list=filtered();var s=sums(list);var view=fView.value;
+      area.appendChild(h('div',{class:'grid4 mb8'},
+        statCard('🧾',list.length,'تعداد فاکتورهای بازه'),
+        statCard('💰',s.fin,'جمع فروش نهایی بازه','var(--gold)'),
+        statCard('📊',list.length?Math.round(s.fin/list.length):0,'میانگین مبلغ هر فاکتور','var(--blue)')));
+      var histTables=[];
+      if(view==='sum'){
+        var rows=list.slice().sort(function(a,b){return jCmp(b.date,a.date)});
+        if(!rows.length){area.appendChild(emptyBox('فکتوری در این بازه نیست — بازهٔ تاریخ را عوض کنید','🧾'))}
+        else{area.appendChild(h('div',{class:'card'},h('div',{class:'b mb8'},'📋 خلاصهٔ فاکتورهای صادره ('+fmtN(rows.length)+' فاکتور)')));
+          area.appendChild(table([
+            {t:'کد',g:function(v){return h('b',{},toFa(v.code))}},
+            {t:'تاریخ',g:function(v){return jStr(v.date)}},
+            {t:'خریدار',g:function(v){return v.customer||'—'}},
+            {t:'اقلام',g:function(v){return fmtN((v.items||[]).length)+' قلم'}},
+            {t:'جمع اقلام',g:function(v){return fmtM(v.gross)}},
+            {t:'تخفیف',g:function(v){return toNum(v.discTotal)?fmtM(v.discTotal):'—'}},
+            {t:'مبلغ نهایی',g:function(v){return h('b',{},fmtM(v.final))}},
+            {t:'وضعیت',g:function(v){return v.status==='cancel'?'لغوشده':'ثبت‌شده'}}],
+            rows,{pager:'invRepSum',emoji:'🧾',emptyMsg:'فکتوری در این بازه نیست'}));
+          area.appendChild(h('div',{class:'row gap6 mt8'},csvBtn('خروجی CSV خلاصهٔ فاکتورها',
+            [{t:'کد',k:'code'},{t:'تاریخ',f:function(v){return jStrLatin(v.date)}},{t:'خریدار',k:'customer'},
+             {t:'تعداد اقلام',f:function(v){return (v.items||[]).length}},{t:'جمع اقلام',f:function(v){return toNum(v.gross)}},
+             {t:'تخفیف',f:function(v){return toNum(v.discTotal)}},{t:'مبلغ نهایی',f:function(v){return toNum(v.final)}},
+             {t:'وضعیت',f:function(v){return v.status==='cancel'?'لغوشده':'ثبت‌شده'}}],function(){return rows})));
+          histTables.push({t:'خلاصهٔ فاکتورهای صادره',cols:['کد','تاریخ','خریدار','اقلام','جمع اقلام','تخفیف','نهایی','وضعیت'],
+            rows:rows.map(function(v){return[toFa(v.code),jStr(v.date),v.customer||'—',fmtN((v.items||[]).length),fmtM(v.gross),fmtM(v.discTotal),fmtM(v.final),v.status==='cancel'?'لغوشده':'ثبت‌شده']})})}}
+      else{
+        var ir=itemRows(list);
+        if(!ir.length){area.appendChild(emptyBox('کالایی در فاکتورهای این بازه فروخته نشده','🧺'))}
+        else{
+          var ag=aggRows(ir);
+          area.appendChild(h('div',{class:'card chartCard mb8'},h('div',{class:'b mb8'},'📊 پرفروش‌های بازه (بر اساس تعداد)')));
+          var cv=h('canvas',{height:'265'});area.appendChild(cv);
+          area.appendChild(legendBox([{name:'تعداد فروش',color:'#f0b429'}]));
+          setTimeout(function(){drawBar(cv,{labels:ag.slice(0,10).map(function(r){return (r.name||'').split(' ')[0]}),
+            series:[{name:'تعداد فروش',values:ag.slice(0,10).map(function(r){return r.q}),color:'#f0b429'}]})},30);
+          area.appendChild(h('div',{class:'card mb8'},h('div',{class:'b mb8'},'🏆 جمع فروش هر کالا در بازه')));
+          area.appendChild(table([
+            {t:'کالا',g:function(r){return h('b',{},r.name)}},
+            {t:'کد',g:function(r){return r.icode||'—'}},
+            {t:'تعداد کل فروش',g:function(r){return h('b',{class:'goldTx'},fmtN(r.q))}},
+            {t:'مبلغ کل',g:function(r){return fmtM(r.amt)}},
+            {t:'در چند فاکتور',g:function(r){return fmtN(r.n)+' فاکتور'}}],
+            ag,{emoji:'🏆',pager:'invRepAgg',emptyMsg:'—'}));
+          area.appendChild(h('div',{class:'card mb8'},h('div',{class:'b mb8'},'🧺 ریز کالاهای فروخته‌شده ('+fmtN(ir.length)+' ردیف) — کدام کالا در کدام فاکتور، چندتا، چه تاریخی')));
+          area.appendChild(table([
+            {t:'کد فاکتور',g:function(x){return h('b',{},toFa(x.code))}},
+            {t:'تاریخ',g:function(x){return jStr(x.date)}},
+            {t:'خریدار',g:function(x){return x.cust}},
+            {t:'کد کالا',g:function(x){return x.icode}},
+            {t:'شرح کالا',g:function(x){return x.name}},
+            {t:'تعداد',g:function(x){return h('b',{},fmtN(x.qty))}},
+            {t:'قیمت واحد',g:function(x){return fmtM(x.price)}},
+            {t:'تخفیف',g:function(x){return x.disc?fmtM(x.disc):'—'}},
+            {t:'جمع',g:function(x){return fmtM(x.sum)}}],
+            ir,{pager:'invRepItems',emoji:'🧺',emptyMsg:'—'}));
+          area.appendChild(h('div',{class:'row gap6 mt8'},csvBtn('خروجی CSV ریز کالاها',
+            [{t:'کد فاکتور',k:'code'},{t:'تاریخ',f:function(x){return jStrLatin(x.date)}},{t:'خریدار',k:'cust'},
+             {t:'کد کالا',k:'icode'},{t:'شرح کالا',k:'name'},{t:'تعداد',f:function(x){return x.qty}},
+             {t:'قیمت واحد',f:function(x){return x.price}},{t:'تخفیف',f:function(x){return x.disc}},
+             {t:'جمع',f:function(x){return x.sum}}],function(){return ir})));
+          histTables.push({t:'جمع فروش هر کالا',cols:['کالا','کد','تعداد کل','مبلغ کل','تعداد فاکتور'],
+            rows:ag.map(function(r){return[r.name,r.icode||'—',fmtN(r.q),fmtM(r.amt),fmtN(r.n)]})});
+          histTables.push({t:'ریز کالاهای فروخته‌شده',cols:['کد فاکتور','تاریخ','خریدار','کد کالا','شرح','تعداد','قیمت واحد','تخفیف','جمع'],
+            rows:ir.map(function(x){return[toFa(x.code),jStr(x.date),x.cust,x.icode,x.name,fmtN(x.qty),fmtM(x.price),x.disc?fmtM(x.disc):'—',fmtM(x.sum)]})})}}
+      window._invRepPrint=function(){
+        var rng=rangeFromInputs(fFrom,fTo);
+        var head='<div class="psum"><div><b>'+jStr(getJVal(fFrom))+'</b>از تاریخ</div><div><b>'+jStr(getJVal(fTo))+'</b>تا تاریخ</div><div><b>'+fmtN(list.length)+'</b>تعداد فاکتور</div></div>'+
+          '<div class="smallT" style="margin-bottom:8px">جمع فروش نهایی: '+fmtM(s.fin)+' — جمع تخفیف: '+fmtM(s.disc)+'</div>';
+        var bh=head;
+        if(view==='sum'){
+          var rows=list.slice().sort(function(a,b){return jCmp(b.date,a.date)});
+          bh+=printTable([{t:'کد',k:'c'},{t:'تاریخ',k:'d'},{t:'خریدار',k:'u'},{t:'اقلام',k:'n'},{t:'جمع اقلام',k:'g'},{t:'تخفیف',k:'x'},{t:'نهایی',k:'f'}],
+            rows.map(function(v){return{c:toFa(v.code),d:jStr(v.date),u:v.customer||'—',n:fmtN((v.items||[]).length),g:fmtM(v.gross),x:toNum(v.discTotal)?fmtM(v.discTotal):'—',f:fmtM(v.final)}}))}
+        else{var ir=itemRows(list),ag=aggRows(ir);
+          bh+='<div style="font-weight:800;margin:4px 0 2px">🏆 جمع فروش هر کالا در بازه</div>'+
+            printTable([{t:'کالا',k:'n'},{t:'کد',k:'c'},{t:'تعداد کل',k:'q'},{t:'مبلغ کل',k:'a'},{t:'تعداد فاکتور',k:'n2'}],
+              ag.map(function(r){return{n:r.name,c:r.icode||'—',q:fmtN(r.q),a:fmtM(r.amt),n2:fmtN(r.n)}}))+
+            '<div style="font-weight:800;margin:12px 0 2px">🧺 ریز کالاهای فروخته‌شده</div>'+
+            printTable([{t:'کد فاکتور',k:'c'},{t:'تاریخ',k:'d'},{t:'خریدار',k:'u'},{t:'کد کالا',k:'ic'},{t:'شرح',k:'nm'},{t:'تعداد',k:'q'},{t:'قیمت واحد',k:'p'},{t:'جمع',k:'s'}],
+              ir.map(function(x){return{c:toFa(x.code),d:jStr(x.date),u:x.cust,ic:x.icode,nm:x.name,q:fmtN(x.qty),p:fmtM(x.price),s:fmtM(x.sum)}}))}
+        printDoc({title:'گزارش فاکتورهای صادره',sub:DB.settings.gallery,body:bh})}
+      if(saveIt)repHistSave('inv',{id:uid('rh'),at:Date.now(),title:'گزارش فاکتورهای صادره',
+        params:'بازه '+jStr(getJVal(fFrom))+' تا '+jStr(getJVal(fTo))+' — '+(view==='sum'?'خلاصهٔ فاکتورها':'ریز کالاها')+(fSt.value!=='all'?(' — '+fSt.value==='ok'?'ثبت‌شده':'لغوشده'):''),
+        snap:{sums:[{l:'تعداد فاکتورها',v:fmtN(list.length)},{l:'جمع فروش نهایی',v:fmtM(s.fin)},
+          {l:'جمع تخفیف‌ها',v:fmtM(s.disc)},{l:'میانگین مبلغ هر فاکتور',v:list.length?fmtM(Math.round(s.fin/list.length)):'۰'}],tables:histTables}})}
+    fView.addEventListener('change',function(){run(true)});
+    fSt.addEventListener('change',function(){run(true)});
+    fQ.addEventListener('input',debounce(function(){run(false)},250));
+    run(false)}
 
   /* ═════════ v7.4: گزارش لیست قیمت محصولات (انتخاب فقط با جستجو) ═════════
      با جستجو هر چند محصول دلخواه (از هر دسته‌ای) را تیک بزنید + عنوان دلخواه
@@ -6654,7 +7046,7 @@ function pdfBtn(title,fn){return h('button',{class:'btn',type:'button',title:'ذ
    ریست رمز کاربران (از جمله مدیر اصلی)، تغییر ظاهر و برند، پشتیبان‌گیری.
    همه‌ی تنظیمات داخل DB.console ذخیره می‌شود و با پشتیبان‌گیری جابجا می‌شود. */
 
-var APP_VERSION='6.10.5 — رفع کامل مشکل منوها بعد از به‌روزرسانی: (۱) سپر پایداری منو — اگر به هر دلیل فهرست ماژول‌ها هنگام باز شدن ناقص باشد، مرتب‌سازی/پاک‌سازی منو اجرا نمی‌شود تا جایگاه و آیتم‌های منوی شما هرگز با فهرست ناقص بازنویسی نشود؛ (۲) منوهای تازه‌نفس همیشه دیده می‌شوند — هر ماژولی که برای اولین بار در نسخهٔ جدید بیاید، اگر به هر دلیل در فهرست مخفی‌ها باشد خودکار آزاد و در سابقهٔ فعالیت ثبت می‌شود؛ (۳) نجات ذخیره‌سازی در صورت پر شدن حافظهٔ مرورگر — اگر نوشتن فشرده به‌خاطر کمبود جا شکست بخورد، همان داده به‌صورت خام دوباره تلاش می‌شود (برای داده‌های عکس‌دار، نسخهٔ فشرده حتی بزرگ‌تر است)؛ نتیجه: بعد از نصب نسخهٔ جدید و بستن/باز کردن برنامه، همهٔ منوها و تنظیمات سر جایشان می‌مانند | بهبودهای 6.10.4 — لیست قیمت فقط با جستجو + ترتیب تاریخ اختیاری در همهٔ چاپ‌ها: (۱) در گزارش «🏷️ لیست قیمت محصولات» بخش دسته و ستون دسته حذف شد — حالا فقط با جستجو محصولات را تیک می‌زنید (هر چند محصول از هر دسته‌ای) و خطای حالت دسته دیگر وجود ندارد؛ (۲) ترتیب تاریخ در «همهٔ» چاپ‌های دارای تاریخ قابل انتخاب است — از پیشخوان مدیریت ← برند و ظاهر ← «📅 ترتیب تاریخ در چاپ گزارش‌ها» صعودی (قدیم به جدید) یا نزولی (جدید به قدیم)؛ روی عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان، ورود و خروج انبار، فروش فروشگاه‌ها، هزینه‌ها، صورت‌حساب نسیه و برگه‌های تسویه اعمال می‌شود؛ (۳) میانبر دسکتاپ بعد از نصب یا به‌روزرسانی، شمارهٔ نسخه را در نام خود نشان می‌دهد (مثل «گالری هنری آوا 6.10.4») | بهبودهای 6.10.3 — رفع اشکال گزارش‌ها + گزارش جدید لیست قیمت + پایداری منو: (۱) چاپ گزارش عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا همیشه دقیقاً به ترتیب تاریخ است — حتی وقتی تاریخِ بعضی رکوردها از نسخه‌های قدیمی یا فایل اکسل به‌صورت متن ذخیره شده باشد (ترمیم خودکار تاریخ‌ها هنگام باز شدن برنامه + مقایسهٔ امن تاریخ در همهٔ مرتب‌سازی‌ها) و تفکیک روزانهٔ صفحهٔ گزارش هم مرتب شد؛ (۲) گزارش جدید «🏷️ لیست قیمت محصولات» در گزارش‌های حرفه‌ای — انتخاب یک دستهٔ کامل (مثل ست پذیرایی‌ها) یا انتخاب دستی هر چند محصول با جستجو، عنوان دلخواه برای لیست، نام شرکت/مشتری روی کاغذ، ستون‌های اختیاری (کد/دسته/موجودی)، منبع قیمت (قیمت محصول یا آخرین تعرفهٔ مصوب)، چاپ و PDF و CSV و ذخیره در تاریخچهٔ گزارش‌ها؛ (۳) پایداری منوها — جایگاه و آیتم‌های منو بعد از بستن و باز کردن برنامه هیچ‌وقت عوض نمی‌شود: id های ناموجود از تنظیمات منو پاک و ماژول‌های تازه به ترتیب پیش‌فرض به انتها اضافه می‌شوند و مخفی‌کردن/تغییر نام/گروه‌ها/انتقال به پیشخوان دست‌نخورده می‌ماند | بهبودهای 6.10.2 — امنیت پیشخوان مدیریت: گیت رمز ورود به پیشخوان (رمز اولیه admin1405 — هش SHA-256 با salt، همراه پشتیبان ذخیره می‌شود) + بخش جدید «🔐 امنیت پیشخوان» داخل خود پیشخوان برای تغییر رمز و قفل دستی + ثبت تلاش‌های ناموفق در سابقهٔ فعالیت | قابلیت‌های 6.10.1 — پرس‌وجوهای تکمیلی: (۱) تاریخ تولد/سالگرد برای مشتری‌ها + هشدار تولد در داشبورد و پاپ‌آپ + کارت «🎂 تولدهای نزدیک»؛ (۲) دکمهٔ «⧉ تکرار سفارش» — ساختن کپی فاکتور با همان مشتری و اقلام در یک کلیک؛ (۳) چاپ «برگهٔ شمارش موجودی انبار» با ستون خالی برای شمارش فیزیکی؛ (۴) هشدار «تسویهٔ ماه قبل نیروها انجام نشده» در ۱۲ روز اول هر ماه؛ (۵) هشدار سفارش‌هایی که موعد تحویل ندارند تا فراموش نشوند؛ (۶) نمودار مقایسهٔ فروش ماه‌به‌ماه امسال و پارسال در داشبورد؛ (۷) فیلتر سریع تاریخ در سفارش‌ها (همه/فقط امروز/این هفته/این ماه) | قابلیت‌های 6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
+var APP_VERSION='6.11.1 — اصلاحات فاکتور فروش کارگاه به درخواست کاربر: (۱) تخفیف درصدی — به‌جای مبلغ، درصد تخفیف کل فاکتور وارد می‌شود (مثلاً ۲۰ یعنی ۲۰٪ از کل فاکتور کسر می‌شود) و ستون تخفیف ردیفی حذف شد؛ (۲) فیلدهای «پرداخت‌شده» و «مانده» از فرم و لیست و چاپ و گزارش فاکتور حذف شدند چون فروش کارگاه نقدی است؛ (۳) ستون قیمت تمام‌شده از جدول محصولات انبار (و خروجی CSV آن) حذف شد | ماژول «🖨️ فاکتور فروش کارگاه»: صدور فاکتور فروش مستقیم از موجودی انبار — کالا را از انبار انتخاب می‌کنید، قیمت واحد خودکار می‌آید (قیمت فروش محصول یا آخرین تعرفهٔ مصوب) و فقط تعداد را وارد می‌کنید؛ تخفیف درصدی و روش پرداخت؛ چاپ فاکتور رسمی با شماره و تاریخ و مبلغ به حروف فارسی برای دادن به مشتری؛ ویرایش و لغو و حذف فاکتور با اصلاح خودکار موجودی انبار؛ تب جدید «🏆 پرفروش‌ها» با نمودار؛ رفع کامل مشکل منوها بعد از به‌روزرسانی: (۱) سپر پایداری منو — اگر به هر دلیل فهرست ماژول‌ها هنگام باز شدن ناقص باشد، مرتب‌سازی/پاک‌سازی منو اجرا نمی‌شود تا جایگاه و آیتم‌های منوی شما هرگز با فهرست ناقص بازنویسی نشود؛ (۲) منوهای تازه‌نفس همیشه دیده می‌شوند — هر ماژولی که برای اولین بار در نسخهٔ جدید بیاید، اگر به هر دلیل در فهرست مخفی‌ها باشد خودکار آزاد و در سابقهٔ فعالیت ثبت می‌شود؛ (۳) نجات ذخیره‌سازی در صورت پر شدن حافظهٔ مرورگر — اگر نوشتن فشرده به‌خاطر کمبود جا شکست بخورد، همان داده به‌صورت خام دوباره تلاش می‌شود (برای داده‌های عکس‌دار، نسخهٔ فشرده حتی بزرگ‌تر است)؛ نتیجه: بعد از نصب نسخهٔ جدید و بستن/باز کردن برنامه، همهٔ منوها و تنظیمات سر جایشان می‌مانند | بهبودهای 6.10.4 — لیست قیمت فقط با جستجو + ترتیب تاریخ اختیاری در همهٔ چاپ‌ها: (۱) در گزارش «🏷️ لیست قیمت محصولات» بخش دسته و ستون دسته حذف شد — حالا فقط با جستجو محصولات را تیک می‌زنید (هر چند محصول از هر دسته‌ای) و خطای حالت دسته دیگر وجود ندارد؛ (۲) ترتیب تاریخ در «همهٔ» چاپ‌های دارای تاریخ قابل انتخاب است — از پیشخوان مدیریت ← برند و ظاهر ← «📅 ترتیب تاریخ در چاپ گزارش‌ها» صعودی (قدیم به جدید) یا نزولی (جدید به قدیم)؛ روی عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان، ورود و خروج انبار، فروش فروشگاه‌ها، هزینه‌ها، صورت‌حساب نسیه و برگه‌های تسویه اعمال می‌شود؛ (۳) میانبر دسکتاپ بعد از نصب یا به‌روزرسانی، شمارهٔ نسخه را در نام خود نشان می‌دهد (مثل «گالری هنری آوا 6.10.4») | بهبودهای 6.10.3 — رفع اشکال گزارش‌ها + گزارش جدید لیست قیمت + پایداری منو: (۱) چاپ گزارش عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا همیشه دقیقاً به ترتیب تاریخ است — حتی وقتی تاریخِ بعضی رکوردها از نسخه‌های قدیمی یا فایل اکسل به‌صورت متن ذخیره شده باشد (ترمیم خودکار تاریخ‌ها هنگام باز شدن برنامه + مقایسهٔ امن تاریخ در همهٔ مرتب‌سازی‌ها) و تفکیک روزانهٔ صفحهٔ گزارش هم مرتب شد؛ (۲) گزارش جدید «🏷️ لیست قیمت محصولات» در گزارش‌های حرفه‌ای — انتخاب یک دستهٔ کامل (مثل ست پذیرایی‌ها) یا انتخاب دستی هر چند محصول با جستجو، عنوان دلخواه برای لیست، نام شرکت/مشتری روی کاغذ، ستون‌های اختیاری (کد/دسته/موجودی)، منبع قیمت (قیمت محصول یا آخرین تعرفهٔ مصوب)، چاپ و PDF و CSV و ذخیره در تاریخچهٔ گزارش‌ها؛ (۳) پایداری منوها — جایگاه و آیتم‌های منو بعد از بستن و باز کردن برنامه هیچ‌وقت عوض نمی‌شود: id های ناموجود از تنظیمات منو پاک و ماژول‌های تازه به ترتیب پیش‌فرض به انتها اضافه می‌شوند و مخفی‌کردن/تغییر نام/گروه‌ها/انتقال به پیشخوان دست‌نخورده می‌ماند | بهبودهای 6.10.2 — امنیت پیشخوان مدیریت: گیت رمز ورود به پیشخوان (رمز اولیه admin1405 — هش SHA-256 با salt، همراه پشتیبان ذخیره می‌شود) + بخش جدید «🔐 امنیت پیشخوان» داخل خود پیشخوان برای تغییر رمز و قفل دستی + ثبت تلاش‌های ناموفق در سابقهٔ فعالیت | قابلیت‌های 6.10.1 — پرس‌وجوهای تکمیلی: (۱) تاریخ تولد/سالگرد برای مشتری‌ها + هشدار تولد در داشبورد و پاپ‌آپ + کارت «🎂 تولدهای نزدیک»؛ (۲) دکمهٔ «⧉ تکرار سفارش» — ساختن کپی فاکتور با همان مشتری و اقلام در یک کلیک؛ (۳) چاپ «برگهٔ شمارش موجودی انبار» با ستون خالی برای شمارش فیزیکی؛ (۴) هشدار «تسویهٔ ماه قبل نیروها انجام نشده» در ۱۲ روز اول هر ماه؛ (۵) هشدار سفارش‌هایی که موعد تحویل ندارند تا فراموش نشوند؛ (۶) نمودار مقایسهٔ فروش ماه‌به‌ماه امسال و پارسال در داشبورد؛ (۷) فیلتر سریع تاریخ در سفارش‌ها (همه/فقط امروز/این هفته/این ماه) | قابلیت‌های 6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
 
 /* ---------- استایل مخصوص پیشخوان (تزریق در صفحه) ---------- */
 (function(){
