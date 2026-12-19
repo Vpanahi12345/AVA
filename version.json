@@ -1,5 +1,5 @@
 {
-"version": "6.11.4"
-"download_url": "https://raw.githubusercontent.com/vpanahi12345/ava/main/avagallery.html" ,
-"release_notes": "اولین مسخه منتشر شده"
+  "ver": "6.11.5",
+  "url": "https://raw.githubusercontent.com/Vpanahi12345/AVA/refs/heads/main/AvaGallery.html",
+  "notes": "رفع پیغام نادرست «سایت قدیمی‌تر است» + پشتیبانی مانیفست با کلیدهای version/download_url"
 }
