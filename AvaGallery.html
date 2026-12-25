@@ -835,7 +835,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <button id="lgBtn" class="btn gold w100">ورود به سیستم ✨</button>
     <div id="lgErr" class="lerr"></div>
     <div id="lgHint" class="lhint"></div>
-    <div class="loginVer">نسخهٔ <span class="num">6.11.5</span></div>
+    <div class="loginVer">نسخهٔ <span class="num">6.15.0</span></div>
   </div>
 </div>
 
@@ -845,7 +845,7 @@ var qrcode=function(){function i(t,r){function a(t,r){g=function(t){for(var r=ne
     <div class="slogo"><span class="slogoIc">🎨</span><div><b>گالری هنری آوا</b><small>مدیریت هوشمند انبار</small></div></div>
     <div class="navSearch"><input id="navSearch" class="inp" type="search" placeholder="🔍 جستجوی منوها…" autocomplete="off"></div>
     <nav id="nav"></nav>
-    <div class="verBadge">نسخهٔ <span class="num">6.11.5</span></div>
+    <div class="verBadge">نسخهٔ <span class="num">6.15.0</span></div>
     <div class="suser" id="sideUser"></div>
   </aside>
   <div id="main">
@@ -1165,7 +1165,11 @@ function newDB(){return{v:1,meta:{created:Date.now(),lastBackup:0,updated:0},seq
   users:[{id:'u_admin',username:'admin',pass:'admin123',fullName:'مدیر سیستم',role:'admin',perms:{}}],
   customFieldDefs:[],
   painters:[],moldmakers:[],sculptors:[],molds:[],sculptures:[],products:[],shops:[],accounts:[],tariff:[],
-  warehouseIn:[],transfers:[],sales:[],painterPerf:[],moldPerf:[],sculptPerf:[],expenses:[],orders:[],neseh:[],nesehPay:[],customers:[],orderPay:[],staffPay:[],actLog:[]}}
+  warehouseIn:[],transfers:[],sales:[],painterPerf:[],moldPerf:[],sculptPerf:[],expenses:[],orders:[],neseh:[],nesehPay:[],customers:[],orderPay:[],staffPay:[],actLog:[],
+  /* v6.13 فاز دو همگام‌سازی: تولید و ساخت (P01–P04) */
+  stageLib:[],prodRoutes:[],prodOrders:[],prodBatches:[],prodRuns:[],prodDeliveries:[],
+  /* v6.14 (P05): برنامهٔ روزانهٔ تولید */
+  prodPlans:[]}}
 /* ---------- v6.0: ذخیره‌سازی فشردهٔ خودکار ----------
    داده‌های حجیم (ده‌ها هزار ردیف به بالا) قبل از نوشتن در حافظهٔ مرورگر
    با deflate فشرده می‌شوند — ظرفیت ذخیره‌سازی چند برابر می‌شود؛
@@ -1231,10 +1235,17 @@ var MODULES=[
   {id:'perfP',t:'عملکرد نقاشان',ic:'🎨',admin:false,perm:true},
   {id:'perfM',t:'عملکرد قالب‌ریزان',ic:'🧱',admin:false,perm:true},
   {id:'perfS',t:'عملکرد مجسمه‌سازان',ic:'🗿',admin:false,perm:true},
+  /* v6.13 فاز دو همگام‌سازی: تولید و ساخت (P01–P04) */
+  {id:'prodOrders',t:'سفارش‌های تولید',ic:'🏭',admin:false,perm:true},
+  {id:'prodRoutes',t:'مسیرهای ساخت',ic:'🛠️',admin:false,perm:true},
+  {id:'prodTrack',t:'مراحل ساخت و بچ‌ها',ic:'⚗️',admin:false,perm:true},
+  {id:'prodWip',t:'موجودی نیمه‌ساخته',ic:'⚖️',admin:false,perm:true},
+  {id:'prodPlan',t:'برنامهٔ روزانهٔ تولید',ic:'🗓️',admin:false,perm:true},
   {id:'base',t:'اطلاعات پایه',ic:'🗂️',admin:false,perm:true},
   {id:'tariff',t:'تعرفه‌های مصوب',ic:'💵',admin:true,perm:false},
   {id:'orders',t:'سفارش‌های خاص و فاکتور',ic:'🧾',admin:false,perm:true},
   {id:'expenses',t:'هزینه‌های متفرقه',ic:'💳',admin:false,perm:true},
+  {id:'docStates',t:'چرخهٔ وضعیت اسناد',ic:'📋',admin:false,perm:true},
   {id:'cheques',t:'چک‌ها و بدهی‌ها',ic:'📑',admin:false,perm:true},
   {id:'neseh',t:'نسیه کارگاه',ic:'🧾',admin:false,perm:true},
   /* v8.0: فاکتور فروش کارگاه — صدور فاکتور از موجودی انبار با چاپ */
@@ -1255,7 +1266,15 @@ var PAGES={};
    v6.6 (درخواست ۵): گروه‌بندی دیگر ثابت نیست — مدیر از پیشخوان مدیریت گروه‌های
    دلخواه می‌سازد و ماژول‌ها را بین گروه‌ها جابجا می‌کند (DB.console.menu.groups).
    اگر هنوز تنظیم نشده باشد، همین NAV_GROUPS به‌عنوان پیش‌فرض استفاده می‌شود. */
-var NAV_GROUPS=[{id:'perf',t:'عملکردها',ic:'🖌️',items:['perfP','perfM','perfS']}];
+/* v6.12 (همگام‌سازی کیان‌پرداز): گروه‌بندی پیش‌فرض بر اساس عملکرد — منو جمع می‌شود
+   و اسکرول ندارد؛ رفتار آکاردئونی: باز شدن هر گروه، گروه باز قبلی را خودکار می‌بندد.
+   مدیر همچنان از پیشخوان مدیریت ← گروه‌بندی منو می‌تواند چینش را عوض کند. */
+var NAV_GROUPS=[
+  {id:'perf',t:'عملکرد نیروها',ic:'🖌️',items:['perfP','perfM','perfS']},
+  {id:'prod',t:'تولید و ساخت',ic:'🏭',items:['prodOrders','prodRoutes','prodTrack','prodWip','prodPlan']},
+  {id:'setup',t:'اطلاعات پایه و تنظیمات',ic:'🗂️',items:['base','tariff','import']},
+  {id:'sales',t:'فروش و اسناد مالی',ic:'🧾',items:['orders','cheques','expenses','docStates']},
+  {id:'reports',t:'گزارش‌ها و تحلیل',ic:'📊',items:['reports','advSearch']}];
 function navGroupOf(id){
   var gs=null;try{gs=DB&&DB.console&&DB.console.menu&&DB.console.menu.groups}catch(e){}
   if(Array.isArray(gs)){
@@ -1282,6 +1301,10 @@ function renderNavItems(nv,list){nv.innerHTML='';var first=null,done={};
       h('span',{class:'ni'},mod.ic),h('span',{},mod.t))}
   function grpHead(g,open){return h('div',{class:'navGrpHead',onclick:function(ev){
       var gg=ev.currentTarget.parentElement;var on=!gg.classList.contains('open');
+      /* v6.12: رفتار آکاردئونی — باز شدن هر گروه، گروه باز قبلی را خودکار می‌بندد */
+      if(on&&gg.parentElement){var sib=gg.parentElement.querySelectorAll('.navGroup.open');
+        for(var i=0;i<sib.length;i++){var s=sib[i];if(s!==gg){s.classList.remove('open');
+          var sid=s.getAttribute('data-grp');if(sid)try{localStorage.setItem('avaNavGrp_'+sid,'0')}catch(e){}}}}
       gg.classList.toggle('open',on);try{localStorage.setItem('avaNavGrp_'+g.id,on?'1':'0')}catch(e){}}},
     h('span',{class:'ni'},g.ic),h('span',{},g.t),h('span',{class:'chev'},'❮'))}
   list.forEach(function(mod){
@@ -1296,8 +1319,10 @@ function renderNavItems(nv,list){nv.innerHTML='';var first=null,done={};
       if(!kids.length)return;
       var showKids=NAV_Q?kids.filter(function(m){return navQMatch(m.t)}):kids;
       if(NAV_Q&&!showKids.length&&!navQMatch(g.t))return;
-      var open=true;try{open=NAV_Q?true:localStorage.getItem('avaNavGrp_'+g.id)!=='0'}catch(e){}
-      var gv=h('div',{class:'navGroup'+(open?' open':'')});
+      var open=false;try{if(NAV_Q)open=true;else{var sv=localStorage.getItem('avaNavGrp_'+g.id);
+        if(sv!==null)open=sv==='1';
+        else{var act=$('#tabBar .pgTab.on');open=!!(act&&kids.some(function(m){return m.id===act.getAttribute('data-pg')}))}}}catch(e){}
+      var gv=h('div',{class:'navGroup'+(open?' open':''),'data-grp':g.id});
       gv.appendChild(grpHead(g,open));
       showKids.forEach(function(m){var it=item(m);it.classList.add('subItem');gv.appendChild(it)});
       nv.appendChild(gv)}
@@ -2391,6 +2416,23 @@ function migrateDB(){
   if(!Array.isArray(DB.actLog))DB.actLog=[];
   /* v8.0: فاکتور فروش کارگاه */
   if(!Array.isArray(DB.invoices))DB.invoices=[];
+  /* v6.15 (A06): چرخهٔ وضعیت اسناد — st + stHist روی فاکتور فروش/فروش فروشگاه/هزینه */
+  if(!Array.isArray(DB.sales))DB.sales=[];
+  if(!Array.isArray(DB.expenses))DB.expenses=[];
+  ['invoices','sales','expenses'].forEach(function(k){DB[k].forEach(function(r){
+    if(!r.st)r.st='draft';
+    if(!Array.isArray(r.stHist))r.stHist=[]})});
+  /* v6.13 فاز دو همگام‌سازی: تولید و ساخت (P01–P04) */
+  if(!Array.isArray(DB.stageLib))DB.stageLib=[];
+  if(!DB.stageLib.length)DEFAULT_STAGE_LIB.forEach(function(s){DB.stageLib.push({k:s.k,t:s.t,def:1})});
+  if(!Array.isArray(DB.prodRoutes))DB.prodRoutes=[];
+  if(!Array.isArray(DB.prodOrders))DB.prodOrders=[];
+  if(!Array.isArray(DB.prodBatches))DB.prodBatches=[];
+  if(!Array.isArray(DB.prodRuns))DB.prodRuns=[];
+  if(!Array.isArray(DB.prodDeliveries))DB.prodDeliveries=[];
+  /* v6.14 (P05): برنامهٔ روزانهٔ تولید */
+  if(!Array.isArray(DB.prodPlans))DB.prodPlans=[];
+  if(!DB.settings.prodPauseLimitH)DB.settings.prodPauseLimitH=48;
   if(!DB.settings.statusLabels)DB.settings.statusLabels={};
   if(!DB.settings.payLabels)DB.settings.payLabels={};
   if(!DB.settings.acks)DB.settings.acks={};
@@ -3009,9 +3051,9 @@ PAGES.warehouse={render:function(pg){
       var slCard=h('div',{class:'card'},h('div',{class:'b mb8'},'🧾 فروش‌های ثبت‌شده این فروشگاه'));
       slCard.appendChild(table([{t:'کد',g:function(r){return r.code}},{t:'تاریخ',g:function(r){return jStr(r.date)}},
         {t:'محصول',g:function(r){return nameOfById(DB.products,r.productId)}},{t:'تعداد',g:function(r){return fmtN(r.qty)}},
-        {t:'قیمت',g:function(r){return fmtM(r.price)}},{t:'جمع',g:function(r){return h('b',{class:'goldTx'},fmtM(r.total))}}],
+        {t:'قیمت',g:function(r){return fmtM(r.price)}},{t:'جمع',g:function(r){return h('b',{class:'goldTx'},fmtM(r.total))}},{t:'چرخه',g:function(r){return docStateBadge(r)}}],
         DB.sales.filter(function(s){return s.shopId===fS.value}).sort(function(a,b){return jCmp(b.date,a.date)}),
-        {pager:'shopSalesList',actions:function(r){return delBtn('این فروش حذف شود؟',function(){
+        {pager:'shopSalesList',actions:function(r){return docSt(r)!=='draft'?h('span',{class:'mut small',title:'سند دارای گردش کار — فقط ابطال مجاز است'},'🔒'):delBtn('این فروش حذف شود؟',function(){
           DB.sales=DB.sales.filter(function(x){return x.id!==r.id});actLog('delete','حذف فروش '+r.code);saveDB();draw();refreshStats()})},
           emoji:'🧾',emptyMsg:'فروشی ثبت نشده است'}));
       area.appendChild(slCard)}
@@ -4110,7 +4152,7 @@ PAGES.shopInv={render:function(pg){
         h('button',{class:'btn ghost sm',title:'چاپ فاکتور',onclick:function(){invPrint(v)}},'🖨️'),
         h('button',{class:'btn ghost sm',title:'ویرایش',onclick:function(){invOpenForm(v.id,draw)}},'✏️'),
         h('button',{class:'btn sm',title:v.status==='cancel'?'فعال‌سازی دوباره':'لغو فاکتور',onclick:function(){invToggleCancel(v,draw)}},v.status==='cancel'?'✅':'🚫'),
-        delBtn('این فاکتور برای همیشه حذف شود؟ موجودی کالاها به انبار برمی‌گرداند و گزارش‌ها به‌روز می‌شوند.',function(){
+        docSt(v)!=='draft'?h('span',{class:'mut small',title:'سند دارای گردش کار — فقط ابطال مجاز است'},'🔒'):delBtn('این فاکتور برای همیشه حذف شود؟ موجودی کالاها به انبار برمی‌گرداند و گزارش‌ها به‌روز می‌شوند.',function(){
           DB.invoices=DB.invoices.filter(function(x){return x.id!==v.id});
           actLog('delete','حذف فاکتور فروش '+v.code+' — '+(v.customer||''));
           saveDB();draw()}))};
@@ -4122,7 +4164,7 @@ PAGES.shopInv={render:function(pg){
         {t:'جمع اقلام',g:function(v){return fmtM(v.gross)}},
         {t:'تخفیف',g:function(v){return toNum(v.discTotal)?fmtM(v.discTotal):'—'}},
         {t:'مبلغ نهایی',g:function(v){return h('b',{},fmtM(v.final))}},
-        {t:'وضعیت',g:function(v){return v.status==='cancel'?h('span',{class:'badge',style:'background:var(--rose)'},'لغوشده'):h('span',{class:'badge bg-green'},'ثبت‌شده')}},
+        {t:'وضعیت',g:function(v){return h('div',{},v.status==='cancel'?h('span',{class:'badge',style:'background:var(--rose)'},'لغوشده'):h('span',{class:'badge bg-green'},'ثبت‌شده'),docStateBadge(v))}},
         {t:'توضیح',g:function(v){return v.note||'—'}}],
         rows,{pager:'invList',emoji:'🖨️',actions:act}))}
     draw()}
@@ -5436,6 +5478,1004 @@ PAGES.actLog={render:function(pg){
 
 /* ---------- page: expenses ---------- */
 var EXP_CATS=['هزینه شخصی','هزینه کارگاه','دستمزد کارگران','مواد اولیه','اجاره محل','قبوض (آب/برق/گاز/تلفن)','حمل و نقل','تعمیر و نگهداری','بازاریابی و تبلیغات','سایر'];
+/* ================= v6.13 فاز دو همگام‌سازی کیان‌پرداز: تولید و ساخت (P01–P04) ================= */
+var PROD_STATUSES=[
+  {id:'plan',t:'برنامه‌ریزی',cls:'bg-gray'},
+  {id:'queue',t:'در صف اجرا',cls:'bg-blue'},
+  {id:'running',t:'در حال اجرا',cls:'bg-gold'},
+  {id:'paused',t:'متوقف',cls:'bg-violet'},
+  {id:'done',t:'خاتمه‌یافته',cls:'bg-green'},
+  {id:'canceled',t:'لغوشده',cls:'bg-red'}];
+var PROD_PRIORITIES=[
+  {id:'low',t:'کم',cls:'bg-gray'},
+  {id:'normal',t:'عادی',cls:'bg-blue'},
+  {id:'high',t:'مهم',cls:'bg-gold'},
+  {id:'urgent',t:'فوری',cls:'bg-red'}];
+var PROD_KINDS={flow:'جریان اصلی',defect:'معیوب',rework:'دوباره‌کاری',remain:'مانده'};
+var PROD_KIND_CLS={flow:'bg-blue',defect:'bg-red',rework:'bg-violet',remain:'bg-gray'};
+/* کتابخانهٔ مراحل پیش‌فرض — از آماده‌سازی دوغاب تا بسته‌بندی؛ مدیر می‌تواند مرحلهٔ دلخواه اضافه کند */
+var DEFAULT_STAGE_LIB=[
+  {k:'slurry',t:'آماده‌سازی دوغاب'},
+  {k:'cast',t:'ریخته‌گری در قالب'},
+  {k:'demold',t:'جداسازی از قالب'},
+  {k:'dry',t:'خشک‌کردن'},
+  {k:'trim',t:'لبه‌گیری و پرداخت سطح'},
+  {k:'paint',t:'نقاشی و تذهیب'},
+  {k:'glaze',t:'لعاب‌کاری'},
+  {k:'kiln',t:'پخت کوره'},
+  {k:'qc',t:'کنترل کیفیت'},
+  {k:'pack',t:'بسته‌بندی'}];
+function stageLibList(){return (DB.stageLib&&DB.stageLib.length)?DB.stageLib:DEFAULT_STAGE_LIB}
+function prodStatusInfo(id){for(var i=0;i<PROD_STATUSES.length;i++)if(PROD_STATUSES[i].id===id)return PROD_STATUSES[i];return{t:id||'—',cls:'bg-gray'}}
+function prodPriorityInfo(id){for(var i=0;i<PROD_PRIORITIES.length;i++)if(PROD_PRIORITIES[i].id===id)return PROD_PRIORITIES[i];return{t:id||'—',cls:'bg-gray'}}
+function prodStaffOpts(){
+  var out=[];
+  (DB.users||[]).forEach(function(u){out.push({value:u.id,label:'👤 '+u.fullName})});
+  (DB.painters||[]).forEach(function(p){out.push({value:p.id,label:'🎨 '+p.name})});
+  (DB.moldmakers||[]).forEach(function(p){out.push({value:p.id,label:'🧱 '+p.name})});
+  (DB.sculptors||[]).forEach(function(p){out.push({value:p.id,label:'🗿 '+p.name})});
+  return out}
+function prodStaffName(id){if(!id)return '';
+  var all=(DB.users||[]).concat(DB.painters||[],DB.moldmakers||[],DB.sculptors||[]);
+  return nameOfById(all,id)}
+function prodProductOpts(){return (DB.products||[]).map(function(p){return{value:p.id,label:p.name+(p.code?' — '+p.code:'')}})}
+function prodRouteOf(productId){return (DB.prodRoutes||[]).find(function(r){return r.productId===productId})||null}
+function prodOrderById(id){return (DB.prodOrders||[]).find(function(o){return o.id===id})||null}
+function prodBatchById(id){return (DB.prodBatches||[]).find(function(b){return b.id===id})||null}
+function prodDefaultRoute(){return DEFAULT_STAGE_LIB.map(function(s){return{k:s.k,t:s.t,optional:false}})}
+function prodOrderActive(o){return o.status==='plan'||o.status==='queue'||o.status==='running'||o.status==='paused'}
+function prodBatchState(b){
+  if(b.qty>0)return{t:'در صف مرحله',cls:'bg-blue'};
+  if(b.ready>0)return{t:'آمادهٔ تحویل',cls:'bg-gold'};
+  return{t:'خاتمه‌یافته',cls:'bg-green'}}
+function prodOkFinal(o){var s=0;(DB.prodBatches||[]).forEach(function(b){if(b.orderId===o.id)s+=(b.ready||0)+(b.delivered||0)});return s}
+function prodOrderProgress(o){var tt=toNum(o.target)||0;if(tt<=0)return 0;return Math.min(100,Math.round(prodOkFinal(o)*100/tt))}
+function prodBatchAgeH(b){return Math.max(0,(Date.now()-(b.stageSince||b.createdAt||Date.now()))/36e5)}
+function prodAgeLabel(hh){if(hh<1)return 'کمتر از ۱ ساعت';if(hh<48)return toFa(Math.round(hh))+' ساعت';return fmtN1(hh/24)+' روز'}
+function prodLimitH(o){var v=toNum(o&&o.tolH);if(v>0)return v;
+  var s=toNum(DB.settings&&DB.settings.prodPauseLimitH);return s>0?s:48}
+function prodOrderOfBatch(b){return prodOrderById(b.orderId)||{}}
+function prodStageName(o,idx){var rt=o.route||[];return rt[idx]?rt[idx].t:('مرحله '+(idx+1))}
+function prodNewBatch(o,qty,note){
+  var b={id:uid('pb'),code:nextCode('PB'),orderId:o.id,qty:qty,curIdx:0,kind:'flow',
+    createdAt:Date.now(),stageSince:Date.now(),createdQty:qty,createdIdx:0,
+    ready:0,delivered:0,hist:[],splitFrom:'',mergeOf:[],note:note||''};
+  DB.prodBatches.push(b);return b}
+function prodCreatedTotal(o){var s=0;(DB.prodBatches||[]).forEach(function(b){if(b.orderId===o.id)s+=toNum(b.createdQty)||0});return s}
+/* معادلهٔ کنترل هر مرحلهٔ سفارش: مانده اول + ورودی = خروجی‌ها + مانده پایان */
+function prodStageLedger(o){
+  var len=(o.route||[]).length,rows=[],i,runs=(DB.prodRuns||[]).filter(function(r){return r.orderId===o.id});
+  for(i=0;i<len;i++){
+    var inn=0;
+    if(i===0)(DB.prodBatches||[]).forEach(function(b){if(b.orderId===o.id&&(b.createdIdx||0)===0&&b.curIdx>=0)inn+=toNum(b.createdQty)||0});
+    else runs.forEach(function(r){if(r.stageIdx===i-1)inn+=toNum(r.ok)||0});
+    var out=0,scrap=0;
+    runs.forEach(function(r){if(r.stageIdx===i){out+=toNum(r.ok)||0;scrap+=toNum(r.scrap)||0}});
+    var close=0;(DB.prodBatches||[]).forEach(function(b){if(b.orderId===o.id&&b.curIdx===i)close+=toNum(b.qty)||0});
+    var dev=inn-out-scrap-close;
+    rows.push({idx:i,name:prodStageName(o,i),inn:inn,out:out,scrap:scrap,close:close,dev:dev,
+      ok:Math.abs(dev)<0.5})}
+  return rows}
+
+/* ---------- P02: مسیرهای ساخت — مسیر دلخواه برای هر محصول ---------- */
+PAGES.prodRoutes={render:function(pg){
+  pg.appendChild(pageHead('مسیرهای ساخت','کتابخانهٔ مراحل از آماده‌سازی دوغاب تا بسته‌بندی — برای هر محصول مراحل دلخواه را با ترتیب واقعی تعیین کنید؛ مراحل می‌توانند اختیاری باشند و مسیر ثابتی تحمیل نمی‌شود'));
+  var libBox=h('div',{class:'card mb8'});pg.appendChild(libBox);
+  var listBox=h('div',{});pg.appendChild(listBox);
+  function drawLib(){
+    libBox.innerHTML='';
+    libBox.appendChild(h('div',{class:'spread wrap mb8'},
+      h('h3',{},'📚 کتابخانهٔ مراحل ساخت'),
+      h('span',{class:'mut small'},'⭐ مراحل پیش‌فرض هستند — مرحلهٔ دلخواه خودتان را اضافه کنید')));
+    var fNew=inp({ph:'نام مرحلهٔ جدید (مثال: پولیش نهایی)'});
+    libBox.appendChild(h('div',{class:'row gap6 wrap mb8'},
+      h('div',{style:'min-width:260px'},fNew),
+      h('button',{class:'btn sm gold',onclick:function(){var nm=norm(fNew.value);
+        if(!nm){toast('نام مرحله را وارد کنید','err');return}
+        var dup=stageLibList().find(function(s){return nameKey(s.t)===nameKey(nm)});
+        if(dup){toast('مرحله‌ای با این نام از قبل در کتابخانه هست','err');return}
+        DB.stageLib.push({k:uid('st'),t:nm});saveDB();actLog('new','مرحلهٔ ساخت جدید: '+nm);drawLib();toast('مرحله به کتابخانه اضافه شد ✅')}},'+ افزودن مرحله')));
+    var wrapEl=h('div',{class:'row gap6 wrap'});
+    stageLibList().forEach(function(s){
+      var kids=[h('span',{},s.t+(s.def?' ⭐':''))];
+      if(!s.def)kids.push(h('button',{class:'sbtn',title:'حذف از کتابخانه',onclick:function(){
+        confirmBox('مرحلهٔ «'+s.t+'» از کتابخانه حذف شود؟ (در مسیرهای ثبت‌شدهٔ قبلی همچنان باقی می‌ماند)',{danger:true,ok:'حذف کن'})
+          .then(function(y){if(!y)return;
+            DB.stageLib=DB.stageLib.filter(function(x){return x.k!==s.k});saveDB();drawLib()})}},'✕'));
+      wrapEl.appendChild(h('span',{class:'badge '+(s.def?'bg-blue':'bg-gold')},h('span',{class:'row gap6'},kids)))});
+    libBox.appendChild(wrapEl)}
+  function drawList(){
+    listBox.innerHTML='';
+    listBox.appendChild(h('div',{class:'spread wrap mb8'},
+      h('h3',{},'🛠️ مسیر ثبت‌شدهٔ محصولات'),
+      h('button',{class:'btn gold sm',onclick:function(){openR(null)}},'+ تعریف مسیر جدید')));
+    var rows=(DB.prodRoutes||[]).slice().sort(function(a,b){return String(a.id)<String(b.id)?-1:1});
+    listBox.appendChild(table([
+      {t:'محصول',g:function(r){var p=DB.products.find(function(x){return x.id===r.productId});return h('b',{},p?p.name:'محصول حذف‌شده')}},
+      {t:'تعداد مراحل',g:function(r){return h('span',{class:'num'},toFa((r.stages||[]).length))}},
+      {t:'مسیر',g:function(r){var st=r.stages||[];return h('div',{class:'small'},
+        st.map(function(s,ix){return toFa(ix+1)+'. '+s.t+(s.optional?' (اختیاری)':'')}).join(' ← '))}},
+      {t:'آخرین ویرایش',g:function(r){return r.updated?jStr(normJDate(r.updatedJ)):'—'}},
+      ],rows,{pager:'prodRoutes',emoji:'🛠️',emptyMsg:'برای هیچ محصولی مسیر ثبت نشده — تا وقتی مسیر تعریف نشود، سفارش تولید با «مسیر کامل پیش‌فرض» (همهٔ مراحل کتابخانه) ساخته می‌شود',
+      actions:function(r){return h('div',{class:'row gap6'},
+        h('button',{class:'btn sm',onclick:function(){openR(r)}},'✏️ ویرایش'),
+        delBtn('مسیر «'+((DB.products.find(function(x){return x.id===r.productId})||{}).name||'')+'» حذف شود؟ سفارش‌های قبلی از مسیر ثبت‌شدهٔ خودشان استفاده می‌کنند.',function(){
+          DB.prodRoutes=DB.prodRoutes.filter(function(x){return x!==r});actLog('delete','حذف مسیر ساخت محصول');
+          saveDB();drawList()}))}}))}
+  function openR(r){
+    var fP=selSearch(prodProductOpts,r?r.productId:null,{ph:'🔍 محصول را جستجو کنید…'});
+    var stages=r?(r.stages||[]).map(function(s){return{k:s.k,t:s.t,optional:!!s.optional}}):[];
+    var stBox=h('div',{class:'mb8'});
+    var fLib=selEl(stageLibList().map(function(s){return{value:s.k,label:s.t}}),stageLibList().length?stageLibList()[0].k:'');
+    var fCustom=inp({ph:'یا مرحلهٔ جدید…'});
+    function drawStages(){stBox.innerHTML='';
+      if(!stages.length){stBox.appendChild(h('div',{class:'fhint'},'هنوز مرحله‌ای اضافه نشده — از کتابخانه یا با تایپ نام مرحلهٔ جدید اضافه کنید.'));return}
+      stages.forEach(function(s,ix){stBox.appendChild(h('div',{class:'row gap6 mb8',style:'align-items:center'},
+        h('b',{class:'num'},toFa(ix+1)+'.'),
+        h('span',{class:'badge bg-gray',style:'min-width:170px'},s.t),
+        h('button',{class:'sbtn'+(s.optional?' on':''),title:'اختیاری / اجباری',onclick:function(){s.optional=!s.optional;drawStages()}},
+          s.optional?'اختیاری ✓':'اجباری'),
+        h('button',{class:'sbtn',title:'بالا',onclick:function(){if(ix>0){var x=stages[ix-1];stages[ix-1]=stages[ix];stages[ix]=x;drawStages()}}},'▲'),
+        h('button',{class:'sbtn',title:'پایین',onclick:function(){if(ix<stages.length-1){var x=stages[ix+1];stages[ix+1]=stages[ix];stages[ix]=x;drawStages()}}},'▼'),
+        h('button',{class:'sbtn',title:'حذف',onclick:function(){stages.splice(ix,1);drawStages()}},'✕')))});}
+    drawStages();
+    var md=modal({title:r?'ویرایش مسیر ساخت':'تعریف مسیر ساخت',size:'wide',
+      body:h('div',{},
+        fld('محصول',fP,'برای هر محصول یک مسیر ثبت می‌شود — ترتیب و اختیاری بودن مراحل را مدیر تعیین می‌کند',1),
+        h('div',{class:'fhint mb8'},'🧩 مراحل انتخابی:'),
+        stBox,
+        h('div',{class:'row gap6 wrap mb8'},
+          h('div',{style:'min-width:220px'},fld('از کتابخانهٔ مراحل',fLib)),
+          h('div',{style:'align-self:flex-end;margin-bottom:11px'},h('button',{class:'btn sm',onclick:function(){
+            var s=stageLibList().find(function(x){return x.k===fLib.value});if(!s)return;
+            stages.push({k:s.k,t:s.t,optional:false});drawStages()}},'+ افزودن از کتابخانه')),
+          h('div',{style:'min-width:220px;align-self:flex-end;margin-bottom:11px',class:'row gap6'},
+            fCustom,
+            h('button',{class:'btn sm',onclick:function(){var nm=norm(fCustom.value);
+              if(!nm){toast('نام مرحله را وارد کنید','err');return}
+              var ex=stageLibList().find(function(s){return nameKey(s.t)===nameKey(nm)});
+              if(!ex){ex={k:uid('st'),t:nm};DB.stageLib.push(ex);saveDB()}
+              stages.push({k:ex.k,t:ex.t,optional:false});fCustom.value='';drawStages()}},'+ افزودن'))),
+        h('div',{class:'fhint'},'💡 اگر برای محصولی مسیر تعریف نشود، سفارش تولیدش با «مسیر کامل پیش‌فرض» ساخته می‌شود.')),
+      footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ذخیرهٔ مسیر')),onSave:save});
+    function save(){if(!fP.value){toast('محصول را انتخاب کنید','err');return false}
+      if(!stages.length){toast('حداقل یک مرحله اضافه کنید','err');return false}
+      var ex=prodRouteOf(fP.value);
+      if(ex&&ex!==r){toast('برای این محصول از قبل مسیر ثبت شده — از فهرست همان مسیر را ویرایش کنید','err');return false}
+      var o=r||{id:uid('rt'),productId:fP.value};
+      o.productId=fP.value;o.stages=stages.map(function(s){return{k:s.k,t:s.t,optional:!!s.optional}});
+      o.updated=Date.now();o.updatedJ=todayJ();
+      if(!r)DB.prodRoutes.push(o);
+      actLog(r?'edit':'new','مسیر ساخت محصول: '+nameOfById(DB.products,o.productId)+' — '+toFa(o.stages.length)+' مرحله');
+      saveDB();md.close();drawList();toast('مسیر ساخت ذخیره شد ✅');return true}}
+  drawLib();drawList();setStatsHook('prodRoutes',drawList)}};
+
+/* ---------- P01: سفارش‌های تولید ---------- */
+PAGES.prodOrders={render:function(pg){
+  pg.appendChild(pageHead('سفارش‌های تولید','محصول، تعداد هدف، منشأ مشتری/موجودی، اولویت، موعد تحویل، مسئول و مسیر ساخت — وضعیت‌ها از برنامه‌ریزی تا لغو با ثبت علت توقف و کسری'));
+  var fSt=selEl([{value:'',label:'— همهٔ وضعیت‌ها —'}].concat(PROD_STATUSES.map(function(s){return{value:s.id,label:s.t}})),'');
+  var fPr=selSearch(function(){return prodProductOpts()},null,{ph:'همهٔ محصولات'});
+  var sumBox=h('div',{}),box=h('div',{});
+  pg.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap'},
+    h('div',{style:'min-width:170px'},fld('وضعیت',fSt)),
+    h('div',{style:'min-width:220px'},fld('محصول',fPr)),
+    h('div',{style:'align-self:flex-end;margin-bottom:11px'},h('button',{class:'btn gold',onclick:function(){prodOpenOrder(null)}},'+ سفارش تولید جدید')))));
+  pg.appendChild(sumBox);pg.appendChild(box);
+  function filtered(){var pid=fPr.value;
+    return (DB.prodOrders||[]).filter(function(o){
+      if(fSt.value&&o.status!==fSt.value)return false;
+      if(pid&&o.productId!==pid)return false;return true})
+      .sort(function(a,b){return String(a.code)<String(b.code)?-1:1})}
+  function draw(){var rows=filtered();
+    var act=rows.filter(prodOrderActive),late=act.filter(function(o){
+      return o.due&&jDayDiff(o.due,todayJ())<0}),paused=rows.filter(function(o){return o.status==='paused'});
+    sumBox.innerHTML='';sumBox.appendChild(h('div',{class:'grid4'},
+      statCard('🏭',act.length,'سفارش در جریان','var(--blue)'),
+      statCard('✅',rows.reduce(function(s,o){return s+prodOkFinal(o)},0),'تولید سالم نهایی (تجمعی)','var(--green)'),
+      statCard('⏰',late.length,'عقب‌افتاده از موعد','var(--rose)'),
+      statCard('⏸',paused.length,'متوقف','var(--violet)')));
+    box.innerHTML='';
+    box.appendChild(table([
+      {t:'کد',g:function(o){return h('b',{class:'num'},o.code)}},
+      {t:'محصول',g:function(o){return h('b',{},nameOfById(DB.products,o.productId))}},
+      {t:'هدف',g:function(o){return h('span',{class:'num'},fmtN(o.target))}},
+      {t:'منشأ',g:function(o){return o.src==='customer'?h('span',{class:'badge bg-violet'},'مشتری'+(o.customerName?' — '+o.customerName:'')):h('span',{class:'badge bg-blue'},'موجودی')}},
+      {t:'اولویت',g:function(o){var p=prodPriorityInfo(o.priority);return h('span',{class:'badge '+p.cls},p.t)}},
+      {t:'موعد',g:function(o){if(!o.due)return '—';
+        var d=jDayDiff(o.due,todayJ());
+        return h('span',{class:(d<0&&prodOrderActive(o))?'redTx':''},jStr(o.due)+(d<0&&prodOrderActive(o)?' («'+toFa(-d)+' روز تأخیر»':''))}},
+      {t:'مسئول',g:function(o){return o.respName||prodStaffName(o.respId)||'—'}},
+      {t:'مسیر',g:function(o){var rt=o.route||[];return h('span',{class:'small'},toFa(rt.length)+' مرحله')}},
+      {t:'پیشرفت',g:function(o){var pc=prodOrderProgress(o);
+        return h('div',{},h('span',{class:'num'},fmtN(prodOkFinal(o))+' / '+fmtN(o.target)+' ('+toFa(pc)+'٪)'),
+          h('div',{class:'progBar',style:'height:6px'},h('div',{style:'height:6px;width:'+pc+'%;background:var(--gold);border-radius:4px'})))}},
+      {t:'وضعیت',g:function(o){var s=prodStatusInfo(o.status);
+        return h('div',{},h('span',{class:'badge '+s.cls},s.t),
+          o.status==='paused'&&o.pauseReason?h('div',{class:'small redTx'},'⛔ '+o.pauseReason):null,
+          (o.status==='done'||o.status==='canceled')&&toNum(o.shortfall)>0?h('div',{class:'small redTx'},'کسری: '+fmtN(o.shortfall)+(o.shortfallNote?' — '+o.shortfallNote:'')):null)}},
+      ],rows,{pager:'prodOrders',emoji:'🏭',emptyMsg:'سفارش تولیدی ثبت نشده است',
+      sorts:[{label:'کد',cmp:function(a,b){return String(a.code)<String(b.code)?-1:1}},
+        {label:'موعد',cmp:function(a,b){return jCmp(a.due,b.due)}},
+        {label:'هدف',cmp:function(a,b){return (toNum(a.target)||0)-(toNum(b.target)||0)}}],
+      actions:function(o){return prodOrderActions(o,draw)}}))}
+  window._prodDrawOrders=draw;
+  fSt.addEventListener('change',draw);
+  fPr.addEventListener('change',draw);draw();
+  setStatsHook('prodOrders',draw)}};
+function prodOrderSrcOpts(){return[{value:'stock',label:'موجودی / انبار کارگاه'},{value:'customer',label:'سفارش مشتری'}]}
+function prodCustOpts(){return (DB.customers||[]).map(function(c){return{value:c.id,label:c.name}})}
+/* ثبت / ویرایش سفارش تولید (P01) */
+function prodOpenOrder(r){
+  var isEdit=!!r;
+  var fP=selSearch(function(){return prodProductOpts()},isEdit?r.productId:null,{ph:'🔍 محصول را جستجو کنید…'});
+  var fQ=inp({type:'number',value:isEdit?r.target:''});
+  var fS=selEl(prodOrderSrcOpts(),isEdit?r.src:'stock');
+  var fC=selSearch(function(){return prodCustOpts()},isEdit?r.customerId:null,{ph:'🔍 مشتری را جستجو کنید…'});
+  var fCn=inp({ph:'یا نام مشتری جدید…'});
+  var fPr=selEl(PROD_PRIORITIES.map(function(p){return{value:p.id,label:p.t}}),isEdit?r.priority:'normal');
+  var fD=jDateInp(isEdit?r.due:null);
+  var fR=selSearch(function(){return prodStaffOpts()},isEdit?r.respId:null,{ph:'🔍 مسئول سفارش…'});
+  var fN=inp({value:isEdit?r.note||'':'',ph:'توضیح (اختیاری)'});
+  var custWrap=h('div',{class:'f2'},fld('مشتری',fC,'از «دفتر مشتریان» انتخاب می‌شود'),fld('نام مشتری (اگر در فهرست نیست)',fCn));
+  var routeWrap=h('div',{});
+  function drawRoute(){routeWrap.innerHTML='';
+    var rt=fP.value?prodRouteOf(fP.value):null;
+    var stages=rt?rt.stages:prodDefaultRoute();
+    routeWrap.appendChild(h('div',{class:'fhint'},
+      '🛠️ مسیر ساخت: '+toFa(stages.length)+' مرحله — '+(rt?'مسیر ثبت‌شدهٔ این محصول':'مسیر کامل پیش‌فرض (برای این محصول مسیر جدا ثبت نشده)')));
+    var st=h('div',{class:'row gap6 wrap'});
+    stages.forEach(function(s,ix){st.appendChild(h('span',{class:'badge '+(ix===stages.length-1?'bg-gold':'bg-gray')},
+      toFa(ix+1)+'. '+s.t+(s.optional?' (اختیاری)':'')))});
+    routeWrap.appendChild(st);
+    routeWrap.appendChild(h('div',{class:'fhint'},'برای تغییر مسیر به «تولید و ساخت ← مسیرهای ساخت» بروید — مسیر هنگام ثبت سفارش برای همین سفارش کپی می‌شود.'))}
+  drawRoute();
+  fP.addEventListener('change',drawRoute);
+  custWrap.style.display=fS.value==='customer'?'':'none';
+  fS.addEventListener('change',function(){custWrap.style.display=fS.value==='customer'?'':'none'});
+  var md=modal({title:isEdit?'ویرایش سفارش تولید':'سفارش تولید جدید',size:'wide',
+    body:h('div',{},
+      fld('محصول',fP,null,1),
+      h('div',{class:'f2'},fld('تعداد هدف (عدد)',fQ,null,1),fld('منشأ',fS)),
+      custWrap,
+      h('div',{class:'f2'},fld('اولویت',fPr),fld('موعد تحویل (اختیاری)',fD)),
+      fld('مسئول سفارش',fR),
+      routeWrap,
+      fld('توضیح',fN)),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ثبت سفارش')),onSave:save});
+  function save(){
+    var pid=fP.value;if(!pid){toast('محصول را انتخاب کنید','err');return false}
+    var q=toNum(fQ.value);if(!(q>0)){toast('تعداد هدف را درست وارد کنید','err');return false}
+    if(fS.value==='customer'&&!fC.value&&!norm(fCn.value)){toast('مشتری را انتخاب یا نامش را بنویسید','err');return false}
+    var o=isEdit?r:{id:uid('po'),code:nextCode('PO'),createdAt:Date.now(),createdBy:CUR.fullName,status:'plan',pauseLog:[]};
+    var hadBatches=isEdit&&(DB.prodBatches||[]).some(function(b){return b.orderId===o.id});
+    var rt=prodRouteOf(pid);
+    if(isEdit&&hadBatches&&(o.route||[]).length!==((rt?rt.stages:prodDefaultRoute()).length)){
+      toast('این سفارش بچ فعال دارد و مسیرش قابل تغییر نیست — مسیرهای جدید را روی سفارش‌های تازه اعمال کنید','err');return false}
+    o.productId=pid;o.target=q;o.src=fS.value;
+    o.customerId=fS.value==='customer'?fC.value:null;
+    o.customerName=fS.value==='customer'?(fC.value?nameOfById(DB.customers,fC.value):norm(fCn.value)):'';
+    o.priority=fPr.value;o.due=getJVal(fD);o.respId=fR.value||'';
+    o.respName=fR.value?prodStaffName(fR.value):'';
+    o.note=norm(fN.value);
+    o.routeId=rt?rt.id:'';
+    o.route=(rt?rt.stages:prodDefaultRoute()).map(function(s){return{k:s.k,t:s.t,optional:!!s.optional}});
+    if(!isEdit)DB.prodOrders.push(o);
+    actLog(isEdit?'edit':'new','سفارش تولید '+o.code+' — '+nameOfById(DB.products,pid)+' — هدف '+fmtN(q)+' — منشأ '+(o.src==='customer'?'مشتری':'موجودی'));
+    saveDB();md.close();
+    if(window._prodDrawOrders)window._prodDrawOrders();
+    try{refreshStats()}catch(e){}
+    toast('سفارش تولید ثبت شد ✅ — کد '+o.code);return true}}
+
+function prodOrderActions(o,draw){
+  var btns=[];
+  function b(label,fn,cls){btns.push(h('button',{class:'btn sm '+(cls||''),onclick:fn},label))}
+  if(o.status==='plan')b('▶ صف اجرا',function(){o.status='queue';actLog('edit','سفارش '+o.code+' به صف اجرا رفت');saveDB();draw();toast('سفارش به صف اجرا رفت ✅')});
+  if(o.status==='queue')b('▶ شروع اجرا',function(){
+    o.status='running';
+    if(!(DB.prodBatches||[]).some(function(x){return x.orderId===o.id&&toNum(x.createdQty)>0}))
+      prodNewBatch(o,Math.max(1,toNum(o.target)||1),'بچ آغازین هنگام شروع اجرا');
+    actLog('edit','شروع اجرای سفارش '+o.code);saveDB();draw();toast('اجرای سفارش شروع شد و بچ آغازین ساخته شد ✅')});
+  if(o.status==='running'){
+    b('⚗️ ثبت مرحله',function(){window._prodJumpOrderId=o.id;navTo('prodTrack')});
+    b('✔ خاتمه',function(){prodCloseOrder(o,draw)})}
+  if(o.status==='running'||o.status==='queue')b('⏸ توقف',function(){prodPauseOrder(o,draw)});
+  if(o.status==='paused')b('▶ ادامهٔ کار',function(){
+    o.status='running';if(!o.pauseLog)o.pauseLog=[];
+    o.pauseLog.push({reason:o.pauseReason,pausedAt:o.pausedAt,resumedAt:Date.now()});
+    o.pauseReason='';actLog('edit','ادامهٔ کار سفارش '+o.code);saveDB();draw();toast('کار سفارش ادامه یافت ✅')});
+  if(prodOrderActive(o)){
+    b('✏️ ویرایش',function(){prodOpenOrder(o)});
+    b('📦 بچ جدید',function(){prodAddBatch(o,draw)});
+    b('🗑 لغو',function(){prodCancelOrder(o,draw)})}
+  return h('div',{class:'row gap6'},h('div',{class:'row gap6'},btns))}
+function prodAddBatch(o,draw){
+  var rest=Math.max(1,(toNum(o.target)||1)-prodCreatedTotal(o));
+  var fQ=inp({type:'number',value:rest});
+  var fN=inp({ph:'توضیح (اختیاری)'});
+  var md=modal({title:'بچ جدید برای '+o.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'مجموع بچ‌های آغازین تاکنون: '+fmtN(prodCreatedTotal(o))+' از هدف '+fmtN(o.target)),
+      h('div',{class:'f2'},fld('تعداد این بچ (عدد)',fQ,null,1),fld('توضیح',fN)),
+      h('div',{class:'fhint'},'بچ در ابتدای مسیر (مرحلهٔ اول: '+prodStageName(o,0)+') قرار می‌گیرد.')),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ایجاد بچ')),onSave:save});
+  function save(){var q=toNum(fQ.value);if(!(q>0)){toast('تعداد بچ را درست وارد کنید','err');return false}
+    prodNewBatch(o,q,norm(fN.value));actLog('new','بچ جدید برای سفارش '+o.code+' — '+fmtN(q)+' عدد');
+    saveDB();md.close();draw();toast('بچ جدید ساخته شد ✅');return true}}
+function prodPauseOrder(o,draw){
+  var fR=inp({ph:'مثال: نبود لعاب / خرابی کوره…'});
+  var fH=inp({type:'number',ph:'خالی = سقف پیش‌فرض سیستم'});
+  var md=modal({title:'توقف سفارش '+o.code,size:'wide',
+    body:h('div',{},
+      fld('علت توقف (اجباری)',fR,null,1),
+      fld('سقف توقف مجاز این سفارش — ساعت (اختیاری)',fH,'برای هشدار «توقف مازاد» در موجودی نیمه‌ساخته؛ خالی یعنی سقف عمومی سیستم ('+toFa(prodLimitH(null))+' ساعت)'),
+      h('div',{class:'fhint'},'⏸ با توقف، اجرا متوقف می‌شود و با «ادامهٔ کار» از سر گرفته می‌شود؛ علت توقف در سابقهٔ فعالیت ثبت می‌شود.')),
+    footer:h('div',{},h('button',{class:'btn danger',onclick:save},'⏸ توقف سفارش')),onSave:save});
+  function save(){var rs=norm(fR.value);if(!rs){toast('علت توقف را وارد کنید','err');return false}
+    o.status='paused';o.pauseReason=rs;o.pausedAt=Date.now();
+    var h2=toNum(fH.value);if(h2>0)o.tolH=h2;
+    actLog('edit','توقف سفارش '+o.code+' — علت: '+rs);
+    saveDB();md.close();draw();toast('سفارش متوقف شد');return true}}
+function prodCancelOrder(o,draw){
+  var fR=inp({ph:'مثال: انصراف مشتری / کمبود مواد…'});
+  var md=modal({title:'لغو سفارش '+o.code,size:'wide',
+    body:h('div',{},
+      fld('علت لغو (اجباری)',fR,null,1),
+      h('div',{class:'fhint'},'تولید سالم تاکنون: '+fmtN(prodOkFinal(o))+' از هدف '+fmtN(o.target)+' — کسری نهایی در وضعیت سفارش ثبت می‌شود.')),
+    footer:h('div',{},h('button',{class:'btn danger',onclick:save},'🗑 لغو سفارش')),onSave:save});
+  function save(){var rs=norm(fR.value);if(!rs){toast('علت لغو را وارد کنید','err');return false}
+    o.status='canceled';o.cancelReason=rs;o.closedAt=Date.now();
+    o.shortfall=Math.max(0,(toNum(o.target)||0)-prodOkFinal(o));o.shortfallNote='لغو: '+rs;
+    actLog('edit','لغو سفارش '+o.code+' — علت: '+rs);
+    saveDB();md.close();draw();toast('سفارش لغو شد');return true}}
+function prodCloseOrder(o,draw){
+  var okF=prodOkFinal(o),short=Math.max(0,(toNum(o.target)||0)-okF);
+  var fR=inp({ph:short>0?'اجباری — مثال: ضایعات کوره / برگشت مشتری…':'اختیاری'});
+  var md=modal({title:'خاتمهٔ سفارش '+o.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'تولید سالم نهایی: '+fmtN(okF)+' از هدف '+fmtN(o.target)+
+        (short>0?' — ⚠️ کسری: '+fmtN(short):' — بدون کسری ✅')),
+      fld(short>0?'علت کسری (اجباری)':'توضیح خاتمه',fR),
+      h('div',{class:'fhint'},'بچ‌های آمادهٔ تحویل بعد از خاتمه هم قابل تحویل‌دادن هستند.')),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'✔ خاتمهٔ سفارش')),onSave:save});
+  function save(){var rs=norm(fR.value);
+    if(short>0&&!rs){toast('برای کسری، علت را وارد کنید','err');return false}
+    o.status='done';o.closedAt=Date.now();o.shortfall=short;o.shortfallNote=rs;
+    actLog('edit','خاتمهٔ سفارش '+o.code+' — سالم '+fmtN(okF)+' از '+fmtN(o.target)+(short>0?' (کسری '+fmtN(short)+')':''));
+    saveDB();md.close();draw();toast('سفارش خاتمه یافت ✅');return true}}
+
+/* ---------- P03: مراحل ساخت و بچ‌ها ---------- */
+PAGES.prodTrack={render:function(pg){
+  pg.appendChild(pageHead('ثبت و پیگیری مراحل ساخت','ثبت خروجی هر مرحله با بچ و مسئول — سالم به مرحلهٔ بعد می‌رود؛ معیوب، دوباره‌کاری و مانده در همین مرحله می‌مانند؛ تحویل با تأیید دریافت‌کننده و با تقسیم/ادغام بچ'));
+  var fO=selSearch(function(){return (DB.prodOrders||[]).map(function(o){return{value:o.id,label:o.code+' — '+nameOfById(DB.products,o.productId)+' ('+prodStatusInfo(o.status).t+')'}})},null,{ph:'همهٔ سفارش‌های در جریان'});
+  var sumBox=h('div',{}),box=h('div',{});
+  pg.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap'},
+    h('div',{style:'min-width:280px'},fld('سفارش',fO)),
+    h('div',{style:'align-self:flex-end;margin-bottom:11px'},h('button',{class:'btn gold',onclick:function(){
+      if(!fO.value){toast('ابتدا سفارش را انتخاب کنید','err');return}
+      var o=prodOrderById(fO.value);if(!o){toast('سفارش یافت نشد','err');return}
+      if(!prodOrderActive(o)){toast('این سفارش بسته شده است','err');return}
+      prodAddBatch(o,function(){draw()})}},'+ بچ جدید برای سفارش')))));
+  pg.appendChild(sumBox);pg.appendChild(box);
+  function batches(){var pid=fO.value;
+    return (DB.prodBatches||[]).filter(function(b){
+      var o=prodOrderOfBatch(b);if(!o.id)return false;
+      if(pid)return b.orderId===pid;
+      /* سفارش بسته‌شده هم اگر بچ آمادهٔ تحویل دارد، دیده می‌شود */
+      return prodOrderActive(o)||(b.ready||0)>0})
+      .sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})}
+  function draw(){var rows=batches();
+    var act=rows.filter(function(b){return b.qty>0||b.ready>0});
+    sumBox.innerHTML='';sumBox.appendChild(h('div',{class:'grid4'},
+      statCard('📦',act.length,'بچ در جریان','var(--blue)'),
+      statCard('⏳',rows.filter(function(b){return b.qty>0}).length,'در صف مراحل','var(--violet)'),
+      statCard('⚠️',rows.reduce(function(s,b){return s+(b.kind==='defect'?toNum(b.qty):0)},0),'معیوب در نیم‌ساخته','var(--rose)'),
+      statCard('🚚',rows.reduce(function(s,b){return s+(toNum(b.ready)||0)},0),'آمادهٔ تحویل','var(--gold)')));
+    box.innerHTML='';
+    box.appendChild(table([
+      {t:'بچ',g:function(b){return h('div',{},h('b',{class:'num'},b.code),
+        b.splitFrom?h('div',{class:'small mut'},'تقسیم از '+b.splitFrom):null,
+        b.mergeOf&&b.mergeOf.length?h('div',{class:'small mut'},'ادغام '+toFa(b.mergeOf.length)+' بچ'):null)}},
+      {t:'سفارش',g:function(b){var o=prodOrderOfBatch(b);return h('span',{class:'num'},o.code||'—')}},
+      {t:'محصول',g:function(b){return nameOfById(DB.products,prodOrderOfBatch(b).productId)}},
+      {t:'مرحلهٔ فعلی',g:function(b){var o=prodOrderOfBatch(b),rt=o.route||[];
+        return h('span',{class:'badge bg-gray'},toFa((b.curIdx||0)+1)+' از '+toFa(rt.length)+' — '+prodStageName(o,b.curIdx||0))}},
+      {t:'نوع',g:function(b){return h('span',{class:'badge '+(PROD_KIND_CLS[b.kind]||'bg-blue')},PROD_KINDS[b.kind]||'جریان')}},
+      {t:'تعداد',g:function(b){return h('b',{class:'num'},fmtN(b.qty))}},
+      {t:'آماده/تحویل',g:function(b){return h('span',{class:'num small'},fmtN(b.ready||0)+' / '+fmtN(b.delivered||0))}},
+      {t:'وضعیت',g:function(b){var s=prodBatchState(b);return h('span',{class:'badge '+s.cls},s.t)}},
+      {t:'عمر در مرحله',g:function(b){var o=prodOrderOfBatch(b),hh=prodBatchAgeH(b);
+        return hh>prodLimitH(o)?h('span',{class:'badge bg-red'},prodAgeLabel(hh)+' — توقف مازاد ⚠️'):h('span',{class:'num'},prodAgeLabel(hh))}},
+      ],rows,{pager:'prodTrack',emoji:'📦',emptyMsg:'بچ‌ای در جریان نیست — از سفارش‌های تولید بچ بسازید',
+      sorts:[{label:'عمر',cmp:function(a,b){return prodBatchAgeH(b)-prodBatchAgeH(a)}},
+        {label:'بچ',cmp:function(a,b){return String(a.code)<String(b.code)?-1:1}}],
+      actions:function(b){return prodBatchActions(b,draw)}}))}
+  /* پرش از صفحهٔ سفارش‌ها */
+  if(window._prodJumpOrderId){try{fO.value=window._prodJumpOrderId;fO._sync&&fO._sync()}catch(e){}
+    window._prodJumpOrderId=null}
+  fO.addEventListener('change',draw);draw();
+  setStatsHook('prodTrack',draw)}};
+function prodBatchActions(b,draw){
+  var o=prodOrderOfBatch(b),btns=[];
+  function b2(label,fn,cls){btns.push(h('button',{class:'btn sm '+(cls||''),onclick:fn},label))}
+  if(b.qty>0)b2('⚗️ ثبت مرحله',function(){prodRunModal(b,draw)},'gold');
+  if(b.qty>1)b2('✂️ تقسیم',function(){prodSplitModal(b,draw)});
+  if(b.qty>0)b2('🔗 ادغام',function(){prodMergeModal(b,draw)});
+  if(b.ready>0)b2('🚚 تحویل',function(){prodDeliverModal(b,draw)},'gold');
+  b2('📜 تاریخچه',function(){prodHistModal(b)});
+  if(!(DB.prodRuns||[]).some(function(r){return r.batchId===b.id})&&!b.ready&&!b.delivered)
+    btns.push(delBtn('این بچ حذف شود؟',function(){
+      DB.prodBatches=DB.prodBatches.filter(function(x){return x!==b});
+      actLog('delete','حذف بچ '+b.code);saveDB();draw()}));
+  return h('div',{class:'row gap6'},h('div',{class:'row gap6'},btns))}
+function prodRunModal(b,draw){
+  var o=prodOrderOfBatch(b),idx=b.curIdx||0,rt=o.route||[];
+  var fP=selSearch(function(){return prodStaffOpts()},null,{ph:'🔍 مسئول مرحله…'});
+  var fS=jDateInp(todayJ()),fSt=inp({ph:'۸:۳۰'}),fE=jDateInp(todayJ()),fEt=inp({ph:'۱۷:۰۰'});
+  var fOk=inp({type:'number',value:0}),fDf=inp({type:'number',value:0}),
+      fRw=inp({type:'number',value:0}),fSc=inp({type:'number',value:0});
+  var remBox=h('div',{class:'frow'},h('label',{},'مانده در همین مرحله (خودکار)'),
+    h('div',{class:'inp',style:'background:var(--soft)'},h('b',{class:'num'},fmtN(b.qty))));
+  function calcRem(){return Math.max(0,b.qty-((toNum(fOk.value)||0)+(toNum(fDf.value)||0)+(toNum(fRw.value)||0)+(toNum(fSc.value)||0)))}
+  function syncRem(){remBox.querySelector('.num').textContent=fmtN(calcRem())}
+  [fOk,fDf,fRw,fSc].forEach(function(x){x.addEventListener('input',syncRem)});
+  var isLast=idx>=rt.length-1;
+  var md=modal({title:'ثبت مرحله — بچ '+b.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'📦 بچ '+b.code+' — سفارش '+(o.code||'')+' — مرحلهٔ '+toFa(idx+1)+' از '+toFa(rt.length)+': «'+prodStageName(o,idx)+'» — تعداد بچ: '+fmtN(b.qty)),
+      h('div',{class:'f2'},fld('مسئول مرحله',fP,null,1),
+        h('div',{class:'f2'},fld('تاریخ شروع',fS,null,1),fld('ساعت شروع',fSt)),
+        h('div',{class:'f2'},fld('تاریخ پایان',fE,null,1),fld('ساعت پایان',fEt))),
+      h('div',{class:'f2'},fld('سالم (به مرحلهٔ بعد می‌رود)',fOk,null,1),fld('معیوب',fDf,null,1)),
+      h('div',{class:'f2'},fld('دوباره‌کاری (در همین مرحله)',fRw,null,1),fld('ضایعات (خروج از جریان)',fSc,null,1)),
+      remBox,
+      h('div',{class:'fhint'},isLast
+        ?'💡 این آخرین مرحلهٔ مسیر است — تعداد سالم به «آمادهٔ تحویل» اضافه می‌شود و با تأیید دریافت‌کننده تحویل می‌شود.'
+        :'💡 سالم به مرحلهٔ بعد («'+prodStageName(o,idx+1)+'») می‌رود؛ معیوب، دوباره‌کاری و مانده به‌صورت بچ جداگانه در همین مرحله می‌مانند و ردیابی حفظ می‌شود.')),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ثبت مرحله')),onSave:save});
+  function save(){var ok=toNum(fOk.value)||0,df=toNum(fDf.value)||0,rw=toNum(fRw.value)||0,sc=toNum(fSc.value)||0;
+    if(o.status==='paused'){toast('سفارش متوقف است — ابتدا از «سفارش‌های تولید» ادامهٔ کار را بزنید','err');return false}
+    if(!fP.value){toast('مسئول مرحله را انتخاب کنید','err');return false}
+    if(!getJVal(fS)){toast('تاریخ شروع را انتخاب کنید','err');return false}
+    if(!getJVal(fE)){toast('تاریخ پایان را انتخاب کنید','err');return false}
+    if(jDayDiff(getJVal(fE),getJVal(fS))<0){toast('تاریخ پایان نمی‌تواند قبل از شروع باشد','err');return false}
+    var sum=ok+df+rw+sc;
+    if(ok<0||df<0||rw<0||sc<0){toast('عددها نمی‌توانند منفی باشند','err');return false}
+    if(sum>b.qty){toast('جمع سالم/معیوب/دوباره‌کاری/ضایعات ('+fmtN(sum)+') از تعداد بچ ('+fmtN(b.qty)+') بیشتر است','err');return false}
+    var rem=calcRem(),now=Date.now();
+    var r={id:uid('pr'),code:nextCode('PS'),batchId:b.id,orderId:b.orderId,stageIdx:idx,
+      stageName:prodStageName(o,idx),personId:fP.value,personName:prodStaffName(fP.value),
+      startJ:getJVal(fS),startT:norm(fSt.value),endJ:getJVal(fE),endT:norm(fEt.value),
+      ok:ok,defect:df,rework:rw,scrap:sc,remain:rem,note:'',at:now};
+    DB.prodRuns.push(r);b.hist.push({runId:r.id,stageIdx:idx});
+    /* به‌روزرسانی بچ: سالم جلو می‌رود؛ معیوب/دوباره‌کاری/مانده بچ جداگانه در همین مرحله */
+    if(ok>0){
+      if(isLast){b.ready=(b.ready||0)+ok;b.qty=0}
+      else{b.curIdx=idx+1;b.qty=ok}
+      b.stageSince=now}
+    else{b.qty=Math.max(0,b.qty-sum);b.stageSince=now}
+    function child(kind,q){if(q<=0)return;
+      DB.prodBatches.push({id:uid('pb'),code:nextCode('PB'),orderId:b.orderId,qty:q,curIdx:idx,kind:kind,
+        createdAt:now,stageSince:now,createdQty:0,createdIdx:idx,ready:0,delivered:0,
+        hist:[],splitFrom:b.code,mergeOf:[],note:''})}
+    if(ok===0&&b.qty===0&&(b.ready||0)===0)b._closed=1;
+    child('defect',df);child('rework',rw);child('remain',rem);
+    var oo=prodOrderById(b.orderId);
+    if(oo&&oo.status==='queue')oo.status='running';
+    if(oo)oo.lastRunAt=now;
+    actLog('new','ثبت مرحلهٔ «'+prodStageName(o,idx)+'» برای بچ '+b.code+' — سالم '+fmtN(ok)+'/معیوب '+fmtN(df)+'/دوباره‌کاری '+fmtN(rw)+'/ضایعات '+fmtN(sc)+'/مانده '+fmtN(rem));
+    saveDB();md.close();draw();refreshStats();
+    toast('مرحله ثبت شد ✅'+(ok>0?(isLast?' — '+fmtN(ok)+' عدد آمادهٔ تحویل':' — '+fmtN(ok)+' عدد به مرحلهٔ بعد رفت'):''));return true}}
+function prodSplitModal(b,draw){
+  var fQ=inp({type:'number',value:Math.floor(b.qty/2)});
+  var md=modal({title:'تقسیم بچ '+b.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'بچ «'+b.code+'» با '+fmtN(b.qty)+' عدد در مرحلهٔ «'+prodStageName(prodOrderOfBatch(b),b.curIdx||0)+'» است — بخشی به بچ جدید می‌رود؛ ردیابی هر دو حفظ می‌شود.'),
+      fld('تعداد بچ جدید (عدد)',fQ,null,1)),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'✂️ تقسیم')),onSave:save});
+  function save(){var q=toNum(fQ.value);
+    if(!(q>0)||q>=b.qty){toast('تعداد باید بین ۱ تا '+(toNum(b.qty)-1)+' باشد','err');return false}
+    var now=Date.now();
+    DB.prodBatches.push({id:uid('pb'),code:nextCode('PB'),orderId:b.orderId,qty:q,curIdx:b.curIdx,kind:b.kind,
+      createdAt:now,stageSince:now,createdQty:0,createdIdx:b.curIdx,ready:0,delivered:0,
+      hist:[],splitFrom:b.code,mergeOf:[],note:''});
+    b.qty-=q;
+    actLog('edit','تقسیم بچ '+b.code+' — '+fmtN(q)+' عدد به بچ جدید');
+    saveDB();md.close();draw();toast('بچ تقسیم شد ✅');return true}}
+function prodMergeModal(b,draw){
+  var others=(DB.prodBatches||[]).filter(function(x){return x!==b&&x.orderId===b.orderId&&x.curIdx===b.curIdx&&x.qty>0});
+  if(!others.length){toast('بچ دیگری در همین مرحله و همین سفارش برای ادغام نیست','info');return}
+  var picked=[],rows=others.map(function(x){return{x:x,on:false}});
+  var listBox=h('div',{});
+  function drawList(){listBox.innerHTML='';
+    rows.forEach(function(rr){listBox.appendChild(h('label',{class:'row gap6 mb8',style:'cursor:pointer'},
+      h('input',{type:'checkbox',onchange:function(){rr.on=this.checked}}),
+      h('span',{class:'badge bg-gray num'},rr.x.code),
+      h('span',{},PROD_KINDS[rr.x.kind]||''),
+      h('b',{class:'num'},fmtN(rr.x.qty))))})}
+  drawList();
+  var md=modal({title:'ادغام بچ‌ها — '+b.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'بچ مقصد: «'+b.code+'» ('+fmtN(b.qty)+' عدد) — بچ‌های هم‌سفارش و هم‌مرحله را انتخاب کنید؛ تعدادها جمع می‌شود و کد بچ‌های ادغام‌شده در تاریخچهٔ مقصد حفظ می‌شود.'),
+      listBox),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'🔗 ادغام')),onSave:save});
+  function save(){var sel=rows.filter(function(rr){return rr.on}).map(function(rr){return rr.x});
+    if(!sel.length){toast('حداقل یک بچ را انتخاب کنید','err');return false}
+    var kinds={};sel.forEach(function(x){kinds[x.kind]=1});
+    if(sel.some(function(x){return x.kind!==b.kind}))b.kind='flow';
+    var now=Date.now();
+    sel.forEach(function(x){
+      b.qty+=x.qty;b.ready=(b.ready||0)+(x.ready||0);b.delivered=(b.delivered||0)+(x.delivered||0);
+      b.mergeOf.push(x.code);if(x.mergeOf&&x.mergeOf.length)b.mergeOf=b.mergeOf.concat(x.mergeOf);
+      (x.hist||[]).forEach(function(hh){b.hist.push(hh)});
+      (DB.prodRuns||[]).forEach(function(r){if(r.batchId===x.id)r.batchId=b.id});
+      b.stageSince=now});
+    b.mergeOf=b.mergeOf.filter(function(c,i){return b.mergeOf.indexOf(c)===i});
+    DB.prodBatches=DB.prodBatches.filter(function(x){return sel.indexOf(x)<0});
+    actLog('edit','ادغام '+toFa(sel.length)+' بچ در '+b.code);
+    saveDB();md.close();draw();toast('بچ‌ها ادغام شدند ✅');return true}}
+function prodDeliverModal(b,draw){
+  var o=prodOrderOfBatch(b);
+  var fQ=inp({type:'number',value:b.ready||0});
+  var fR=inp({ph:'نام دریافت‌کننده…'});
+  var fD=jDateInp(todayJ());
+  var fAck=h('input',{type:'checkbox'});
+  var fN=inp({ph:'توضیح (اختیاری)'});
+  var md=modal({title:'تحویل محصولات — بچ '+b.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'آمادهٔ تحویل این بچ: '+fmtN(b.ready||0)+' عدد — تحویل جزئی مجاز است (هر بار بخشی از تعداد).'),
+      h('div',{class:'f2'},fld('تعداد تحویل',fQ,null,1),fld('تاریخ تحویل',fD,null,1)),
+      fld('دریافت‌کننده',fR,null,1),
+      h('label',{class:'row gap6 mb8',style:'cursor:pointer'},fAck,h('span',{},'دریافت‌کننده تحویل را تأیید کرد (اجباری)')),
+      fld('توضیح',fN)),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'🚚 ثبت تحویل')),onSave:save});
+  function save(){var q=toNum(fQ.value);
+    if(!(q>0)){toast('تعداد تحویل را وارد کنید','err');return false}
+    if(q>(b.ready||0)){toast('تعداد تحویل از آمادهٔ تحویل ('+fmtN(b.ready||0)+') بیشتر است','err');return false}
+    var rc=norm(fR.value);if(!rc){toast('نام دریافت‌کننده را وارد کنید','err');return false}
+    if(!getJVal(fD)){toast('تاریخ تحویل را انتخاب کنید','err');return false}
+    if(!fAck.checked){toast('تأیید دریافت‌کننده الزامی است','err');return false}
+    var d={id:uid('pdv'),code:nextCode('PD'),batchId:b.id,orderId:b.orderId,qty:q,receiver:rc,
+      date:getJVal(fD),ack:true,note:norm(fN.value),at:Date.now(),by:CUR.fullName};
+    DB.prodDeliveries.push(d);
+    b.ready=(b.ready||0)-q;b.delivered=(b.delivered||0)+q;
+    actLog('new','تحویل '+fmtN(q)+' عدد از بچ '+b.code+' به «'+rc+'»');
+    saveDB();md.close();draw();refreshStats();
+    toast('تحویل ثبت شد ✅ — '+fmtN(q)+' عدد به «'+rc+'»');return true}}
+function prodHistModal(b){
+  var o=prodOrderOfBatch(b);
+  var runs=(DB.prodRuns||[]).filter(function(r){return r.batchId===b.id});
+  var dels=(DB.prodDeliveries||[]).filter(function(d){return d.batchId===b.id});
+  var trace=[];
+  if(b.splitFrom)trace.push('تقسیم‌شده از بچ '+b.splitFrom);
+  if(b.mergeOf&&b.mergeOf.length)trace.push('ادغام بچ‌ها: '+b.mergeOf.join('، '));
+  var md=modal({title:'تاریخچهٔ بچ '+b.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'سفارش '+(o.code||'—')+' — مرحلهٔ فعلی: '+prodStageName(o,b.curIdx||0)+' — تعداد فعلی: '+fmtN(b.qty)+' — آمادهٔ تحویل: '+fmtN(b.ready||0)+' — تحویل‌شده: '+fmtN(b.delivered||0)),
+      trace.length?h('div',{class:'fhint mb8'},'🔗 '+trace.join(' | ')):null,
+      h('h3',{class:'mb8'},'⚗️ ثبت‌های مراحل ('+toFa(runs.length)+')'),
+      runs.length?table([
+        {t:'کد',g:function(r){return h('span',{class:'num'},r.code)}},
+        {t:'مرحله',g:function(r){return toFa((r.stageIdx||0)+1)+'. '+r.stageName}},
+        {t:'مسئول',g:function(r){return r.personName||prodStaffName(r.personId)||'—'}},
+        {t:'زمان',g:function(r){return jStr(r.startJ)+(r.startT?' '+toFa(r.startT):'')+' ← '+jStr(r.endJ)+(r.endT?' '+toFa(r.endT):'')}},
+        {t:'سالم/معیوب/دوباره‌کاری/ضایعات/مانده',g:function(r){return h('span',{class:'num small'},
+          fmtN(r.ok)+' / '+fmtN(r.defect)+' / '+fmtN(r.rework)+' / '+fmtN(r.scrap)+' / '+fmtN(r.remain))}},
+        ],runs,{emoji:'⚗️',emptyMsg:'ثبتی نیست'}):h('div',{class:'fhint'},'هنوز مرحله‌ای برای این بچ ثبت نشده.'),
+      h('h3',{class:'mb8 mt8'},'🚚 تحویل‌ها ('+toFa(dels.length)+')'),
+      dels.length?table([
+        {t:'کد',g:function(d){return h('span',{class:'num'},d.code)}},
+        {t:'تعداد',g:function(d){return h('b',{class:'num'},fmtN(d.qty))}},
+        {t:'دریافت‌کننده',g:function(d){return d.receiver}},
+        {t:'تاریخ',g:function(d){return jStr(d.date)}},
+        {t:'تأیید',g:function(d){return h('span',{class:'badge bg-green'},'تأیید شد ✓')}},
+        {t:'توضیح',g:function(d){return d.note||'—'}},
+        ],dels,{emoji:'🚚',emptyMsg:'تحویلی نیست'}):h('div',{class:'fhint'},'هنوز تحویلی ثبت نشده.')),
+    footer:h('div',{},h('button',{class:'btn',onclick:function(){md.close()}},'بستن'))})}
+
+/* ---------- P04: موجودی نیمه‌ساخته ---------- */
+PAGES.prodWip={render:function(pg){
+  pg.appendChild(pageHead('موجودی نیمه‌ساخته','تعداد و عمر مانده در هر مرحله، توقف بیش از حد مصوب و صف انتظار — با معادلهٔ کنترل «مانده اول + ورودی = خروجی‌ها + مانده پایان»'));
+  var limBox=h('div',{class:'card mb8'});
+  var sumBox=h('div',{}),aggBox=h('div',{}),queueBox=h('div',{}),eqBox=h('div',{});
+  pg.appendChild(limBox);pg.appendChild(sumBox);pg.appendChild(aggBox);pg.appendChild(queueBox);pg.appendChild(eqBox);
+  function drawLim(){limBox.innerHTML='';
+    var fH=inp({type:'number',value:toNum(DB.settings.prodPauseLimitH)||48});
+    limBox.appendChild(h('div',{class:'row gap6 wrap',style:'align-items:flex-end'},
+      h('div',{style:'min-width:220px'},fld('سقف توقف مجاز در هر مرحله — ساعت',fH,'بیش از این، بچ با «توقف مازاد» هشدار داده می‌شود')),
+      h('button',{class:'btn sm',style:'margin-bottom:11px',onclick:function(){
+        var v=toNum(fH.value);if(!(v>0)){toast('ساعت را درست وارد کنید','err');return}
+        DB.settings.prodPauseLimitH=v;actLog('edit','سقف توقف مجاز مراحل: '+toFa(v)+' ساعت');
+        saveDB();drawAll();toast('ذخیره شد ✅')}},'💾 ذخیرهٔ سقف')))}
+  function wipBatches(){return (DB.prodBatches||[]).filter(function(b){
+    var o=prodOrderOfBatch(b);return !!(o.id&&prodOrderActive(o)&&b.qty>0)})}
+  function draw(){var bs=wipBatches();
+    var defect=bs.filter(function(b){return b.kind==='defect'});
+    var late=bs.filter(function(b){return prodBatchAgeH(b)>prodLimitH(prodOrderOfBatch(b))});
+    sumBox.innerHTML='';sumBox.appendChild(h('div',{class:'grid4'},
+      statCard('⚖️',bs.reduce(function(s,b){return s+toNum(b.qty)},0),'کل نیم‌ساخته در مراحل','var(--blue)'),
+      statCard('⚠️',defect.reduce(function(s,b){return s+toNum(b.qty)},0),'معیوب منتظر اقدام','var(--rose)'),
+      statCard('⏳',bs.length,'بچ در صف مراحل','var(--violet)'),
+      statCard('🛑',late.length,'بچ با توقف مازاد','var(--red)')));
+    /* جدول تجمیعی هر (سفارش، مرحله) */
+    var map={};
+    bs.forEach(function(b){var key=b.orderId+'#'+(b.curIdx||0);
+      if(!map[key])map[key]={o:prodOrderOfBatch(b),idx:b.curIdx||0,flow:0,defect:0,rework:0,remain:0,maxAge:0,n:0};
+      var m=map[key];m.n++;
+      if(b.kind==='defect')m.defect+=toNum(b.qty);else if(b.kind==='rework')m.rework+=toNum(b.qty);
+      else if(b.kind==='remain')m.remain+=toNum(b.qty);else m.flow+=toNum(b.qty);
+      m.maxAge=Math.max(m.maxAge,prodBatchAgeH(b))});
+    var rows=Object.keys(map).map(function(k){return map[k]});
+    aggBox.innerHTML='';aggBox.appendChild(h('h3',{class:'mb8'},'🏭 موجودی هر مرحله'));
+    aggBox.appendChild(table([
+      {t:'سفارش',g:function(m){return h('b',{class:'num'},m.o.code||'—')}},
+      {t:'محصول',g:function(m){return nameOfById(DB.products,m.o.productId)}},
+      {t:'مرحله',g:function(m){var rt=m.o.route||[];return h('span',{class:'badge bg-gray'},toFa(m.idx+1)+' از '+toFa(rt.length)+' — '+prodStageName(m.o,m.idx))}},
+      {t:'جریان اصلی',g:function(m){return h('span',{class:'num'},fmtN(m.flow))}},
+      {t:'معیوب',g:function(m){return m.defect?h('b',{class:'num redTx'},fmtN(m.defect)):'—'}},
+      {t:'دوباره‌کاری',g:function(m){return m.rework?h('span',{class:'num'},fmtN(m.rework)):'—'}},
+      {t:'مانده',g:function(m){return m.remain?h('span',{class:'num'},fmtN(m.remain)):'—'}},
+      {t:'جمع',g:function(m){return h('b',{class:'num'},fmtN(m.flow+m.defect+m.rework+m.remain))}},
+      {t:'عمر بیشینه',g:function(m){return prodAgeLabel(m.maxAge)}},
+      {t:'هشدار',g:function(m){return m.maxAge>prodLimitH(m.o)?h('span',{class:'badge bg-red'},'توقف مازاد ⚠️'):'—'}},
+      ],rows,{pager:'prodWip',emoji:'⚖️',emptyMsg:'نیم‌ساخته‌ای در مراحل نیست',
+      sorts:[{label:'عمر',cmp:function(a,b){return b.maxAge-a.maxAge}}]}));
+    /* صف انتظار */
+    var qs=bs.slice().sort(function(a,b){return prodBatchAgeH(b)-prodBatchAgeH(a)});
+    queueBox.innerHTML='';queueBox.appendChild(h('h3',{class:'mb8'},'⏳ صف انتظار مراحل'));
+    queueBox.appendChild(table([
+      {t:'بچ',g:function(b){return h('b',{class:'num'},b.code)}},
+      {t:'سفارش',g:function(b){return h('span',{class:'num'},prodOrderOfBatch(b).code||'—')}},
+      {t:'مرحله',g:function(b){var o=prodOrderOfBatch(b);return prodStageName(o,b.curIdx||0)}},
+      {t:'نوع',g:function(b){return h('span',{class:'badge '+(PROD_KIND_CLS[b.kind]||'bg-blue')},PROD_KINDS[b.kind]||'')}},
+      {t:'تعداد',g:function(b){return h('b',{class:'num'},fmtN(b.qty))}},
+      {t:'منتظر',g:function(b){var hh=prodBatchAgeH(b),o=prodOrderOfBatch(b);
+        return hh>prodLimitH(o)?h('span',{class:'badge bg-red'},prodAgeLabel(hh)+' ⚠️'):h('span',{class:'num'},prodAgeLabel(hh))}},
+      ],qs,{pager:'prodWipQ',emoji:'⏳',emptyMsg:'صف خالی است'}));
+    /* معادلهٔ کنترل */
+    eqBox.innerHTML='';
+    eqBox.appendChild(h('h3',{class:'mb8'},'🧮 معادلهٔ کنترل «مانده اول + ورودی = خروجی‌ها + مانده پایان»'));
+    var orows=(DB.prodOrders||[]).filter(function(o){return prodOrderActive(o)||prodOkFinal(o)>0});
+    var anyEq=false;
+    orows.forEach(function(o){var led=prodStageLedger(o);
+      if(!led.some(function(r2){return r2.inn||r2.out||r2.scrap||r2.close}))return;
+      anyEq=true;
+      eqBox.appendChild(h('div',{class:'card mb8'},
+        h('b',{},o.code+' — '+nameOfById(DB.products,o.productId)),
+        table([
+          {t:'مرحله',g:function(r2){return h('span',{class:'badge bg-gray'},toFa(r2.idx+1)+'. '+r2.name)}},
+          {t:'ورودی',g:function(r2){return h('span',{class:'num'},fmtN(r2.inn))}},
+          {t:'خروجی سالم',g:function(r2){return h('span',{class:'num'},fmtN(r2.out))}},
+          {t:'ضایعات',g:function(r2){return r2.scrap?h('span',{class:'num redTx'},fmtN(r2.scrap)):'—'}},
+          {t:'مانده پایان',g:function(r2){return h('b',{class:'num'},fmtN(r2.close))}},
+          {t:'کنترل',g:function(r2){return r2.ok?h('span',{class:'badge bg-green'},'✓ تراز است'):h('span',{class:'badge bg-red'},'✗ انحراف '+fmtN(r2.dev))}},
+          ],led,{emoji:'🧮',emptyMsg:'—'})))});
+    if(!anyEq)eqBox.appendChild(h('div',{class:'fhint'},'برای نمایش معادله، ابتدا در «سفارش‌های تولید» بچ بسازید و مراحل را ثبت کنید.'))}
+  function drawAll(){drawLim();draw()}
+  drawAll();setStatsHook('prodWip',drawAll)}};
+
+/* ---------- P05: برنامهٔ روزانهٔ تولید (v6.14) ---------- */
+function prodPlanSections(){
+  var out=[];
+  stageLibList().forEach(function(s){if(out.indexOf(s.t)<0)out.push(s.t)});
+  (DB.prodPlans||[]).forEach(function(p){if(p.section&&out.indexOf(p.section)<0)out.push(p.section)});
+  return out}
+function prodActualFor(dateJ,section){
+  var g=dateJ&&dateJ.g,k=nameKey(section||''),s=0;
+  (DB.prodRuns||[]).forEach(function(r){
+    var rg=normJDate(r.endJ);
+    if(rg&&g&&rg.g===g&&nameKey(r.stageName||'')===k)s+=toNum(r.ok)||0});
+  return s}
+/* عقب‌ماندگی تجمعی هر بخش: هدف روز منهای عملکرد واقعی، با انتقال کسری به روز بعد */
+function prodPlanCalc(list){
+  var bySec={},out=[];
+  list.slice().sort(function(a,b){var c=jCmp(a.date,b.date);if(c)return c;
+    var x=nameKey(a.section||''),y=nameKey(b.section||'');return x<y?-1:x>y?1:0})
+    .forEach(function(p){
+      var k=nameKey(p.section||'');
+      if(!(k in bySec))bySec[k]=0;
+      var act=prodActualFor(p.date,p.section),prev=bySec[k];
+      bySec[k]=Math.max(0,prev+(toNum(p.target)||0)-act);
+      out.push({p:p,act:act,prevLag:prev,lag:bySec[k]})});
+  return out}
+function prodCapWarn(p){var tt=toNum(p.target)||0;
+  return (toNum(p.capPerson)>0&&tt>toNum(p.capPerson))||(toNum(p.capMold)>0&&tt>toNum(p.capMold))||(toNum(p.capKiln)>0&&tt>toNum(p.capKiln))}
+function prodCapLabel(p){var a=[];
+  if(toNum(p.capPerson)>0)a.push('نفر '+fmtN(p.capPerson));
+  if(toNum(p.capMold)>0)a.push('قالب '+fmtN(p.capMold));
+  if(toNum(p.capKiln)>0)a.push('کوره '+fmtN(p.capKiln));
+  return a.length?a.join(' | '):'—'}
+function prodPlanOrderInfo(p){var o=p.orderId?prodOrderById(p.orderId):null;
+  return o?{o:o,pri:prodPriorityInfo(o.priority)}:null}
+function prodWeekdayName(dateJ){
+  var names=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنج‌شنبه','جمعه','شنبه'];
+  var diff=jDayDiff(dateJ,todayJ());if(diff==null)return '';
+  var w=(new Date().getDay()+diff)%7;if(w<0)w+=7;
+  return names[w]}
+function prodPlanOrderOpts(){
+  return (DB.prodOrders||[]).filter(prodOrderActive).map(function(o){
+    return{value:o.id,label:o.code+' — '+nameOfById(DB.products,o.productId)+' ('+prodPriorityInfo(o.priority).t+')'}})}
+function prodOpenPlan(r){
+  var isEdit=!!r;
+  var fD=jDateInp(isEdit?r.date:todayJ());
+  var secs=prodPlanSections();
+  var fSec=selEl(secs.map(function(s){return{value:s,label:s}}).concat([{value:'__new',label:'＋ بخش جدید…'}]),
+    isEdit?(secs.indexOf(r.section)>=0?r.section:'__new'):secs[0]||'__new');
+  var fNew=inp({value:isEdit&&secs.indexOf(r.section)<0?r.section:'','ph':'نام بخش جدید (مثال: انبار محصول)'});
+  var newWrap=h('div',{},fld('نام بخش جدید',fNew,null,1));
+  var fT=inp({type:'number',value:isEdit?r.target:''});
+  var fPc=inp({type:'number',value:isEdit?r.capPerson||'':'',ph:'تعداد نفرات در دسترس'});
+  var fMc=inp({type:'number',value:isEdit?r.capMold||'':'',ph:'تعداد قالب آماده'});
+  var fKc=inp({type:'number',value:isEdit?r.capKiln||'':'',ph:'ظرفیت کوره (عدد)'});
+  var fO=selSearch(function(){return prodPlanOrderOpts()},isEdit?r.orderId:null,{ph:'بدون اتصال به سفارش'});
+  var fSh=h('input',{type:'checkbox',checked:isEdit?!!r.shortage:false});
+  var fShN=inp({value:isEdit?r.shortageNote||'':'',ph:'مثال: کمبود لعاب / تأخیر رسوب مواد…'});
+  var fN=inp({value:isEdit?r.note||'':'',ph:'توضیح (اختیاری)'});
+  function syncNew(){newWrap.style.display=fSec.value==='__new'?'':'none'}
+  syncNew();fSec.addEventListener('change',syncNew);
+  var md=modal({title:isEdit?'ویرایش برنامهٔ روزانه':'برنامهٔ روزانهٔ جدید',size:'wide',
+    body:h('div',{},
+      h('div',{class:'f2'},fld('تاریخ',fD,null,1),fld('بخش',fSec,null,1)),
+      newWrap,
+      h('div',{class:'f2'},fld('هدف تولید (عدد)',fT,null,1),fld('سفارش مرتبط (اولویت از سفارش)',fO)),
+      h('div',{class:'f2'},fld('ظرفیت نفرات',fPc),fld('ظرفیت قالب',fMc)),
+      h('div',{class:'f2'},fld('ظرفیت کوره',fKc),fld('توضیح کسری مواد',fShN)),
+      h('label',{class:'row gap6 mb8',style:'cursor:pointer'},fSh,h('span',{},'⚠️ کسری مواد برای این روز وجود دارد')),
+      fld('توضیح',fN),
+      h('div',{class:'fhint'},'💡 هر تغییر «هدف» بعد از ذخیره، در تاریخچهٔ برنامه با نام کاربر، زمان و عدد قبلی/جدید ثبت می‌شود.')),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ذخیرهٔ برنامه')),onSave:save});
+  function save(){
+    var dj=getJVal(fD);if(!dj){toast('تاریخ را انتخاب کنید','err');return false}
+    var sec=fSec.value==='__new'?norm(fNew.value):fSec.value;
+    if(!sec){toast('بخش را انتخاب یا نام بخش جدید را بنویسید','err');return false}
+    var tt=toNum(fT.value);if(!(tt>0)){toast('هدف تولید را درست وارد کنید','err');return false}
+    var o=isEdit?r:{id:uid('pl'),code:nextCode('PP'),createdAt:Date.now(),createdBy:CUR.fullName,history:[]};
+    var snap={date:dj,section:sec,target:tt,capPerson:toNum(fPc.value)||0,capMold:toNum(fMc.value)||0,
+      capKiln:toNum(fKc.value)||0,orderId:fO.value||'',shortage:!!fSh.checked,
+      shortageNote:norm(fShN.value),note:norm(fN.value),updatedAt:Date.now(),updatedBy:CUR.fullName};
+    if(isEdit){
+      var chg=[];
+      if(snap.target!==(toNum(r.target)||0))
+        chg.push({ts:Date.now(),by:CUR.fullName,field:'target',oldV:toNum(r.target)||0,newV:snap.target});
+      var same=['date','section','capPerson','capMold','capKiln','orderId','shortage','shortageNote','note']
+        .every(function(f){return JSON.stringify(snap[f])===JSON.stringify(r[f])});
+      if(!same)chg.push({ts:Date.now(),by:CUR.fullName,field:'edit',oldV:'',newV:'به‌روزرسانی مشخصات برنامه'});
+      r.history=(r.history||[]).concat(chg)}
+    else o.history.push({ts:Date.now(),by:CUR.fullName,field:'new',oldV:'',newV:'ایجاد برنامه — هدف '+fmtN(tt)});
+    Object.keys(snap).forEach(function(f){o[f]=snap[f]});
+    if(!isEdit)DB.prodPlans.push(o);
+    actLog(isEdit?'edit':'new','برنامهٔ روزانهٔ تولید '+r.code+' — '+r.section+' — '+jStr(r.date)+' — هدف '+fmtN(snap.target)+
+      (r.shortage?' — ⚠️ کسری مواد':''));
+    saveDB();md.close();
+    if(window._prodDrawPlan)window._prodDrawPlan();
+    try{refreshStats()}catch(e){}
+    toast('برنامهٔ روزانه ذخیره شد ✅');return true}}
+function prodPlanHist(r){
+  var hh=(r.history||[]).slice().reverse();
+  var md=modal({title:'تاریخچهٔ تغییرات — برنامهٔ '+r.code,size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},'بخش «'+r.section+'» — '+jStr(r.date)+' — هدف فعلی: '+fmtN(r.target)),
+      hh.length?table([
+        {t:'زمان',g:function(x){return new Date(x.ts).toLocaleString('fa-IR')}},
+        {t:'کاربر',g:function(x){return x.by||'—'}},
+        {t:'تغییر',g:function(x){return x.field==='target'
+          ?h('span',{class:'num'},'هدف: '+fmtN(x.oldV)+' ← ',h('b',{class:'goldTx'},fmtN(x.newV)))
+          :x.field==='new'?h('span',{},x.newV):h('span',{class:'mut'},x.newV||'ویرایش')}},
+        ],hh,{emoji:'📜',emptyMsg:'—'}):h('div',{class:'fhint'},'تغییری ثبت نشده.')),
+    footer:h('div',{},h('button',{class:'btn',onclick:function(){md.close()}},'بستن'))})}
+PAGES.prodPlan={render:function(pg){
+  pg.appendChild(pageHead('برنامهٔ روزانهٔ تولید','برنامهٔ هر بخش برای هر روز با ظرفیت نفر/قالب/کوره، اولویت سفارش، کسری مواد و عقب‌ماندگی تجمعی — هر تغییر هدف با تاریخ ثبت می‌شود'));
+  var fFrom=jDateInp(jFromGOffset(-13),drawAll),fTo=jDateInp(todayJ(),drawAll);
+  var fSec=selEl([{value:'',label:'— همهٔ بخش‌ها —'}].concat(prodPlanSections().map(function(s){return{value:s,label:s}})),'');
+  var sumBox=h('div',{}),box=h('div',{}),weekBox=h('div',{});
+  pg.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap'},
+    h('div',{style:'min-width:150px'},fld('از',fFrom)),
+    h('div',{style:'min-width:150px'},fld('تا',fTo)),
+    h('div',{style:'min-width:190px'},fld('بخش',fSec)),
+    h('div',{style:'align-self:flex-end;margin-bottom:11px'},h('button',{class:'btn gold',onclick:function(){prodOpenPlan(null)}},'+ برنامهٔ جدید')))));
+  pg.appendChild(sumBox);pg.appendChild(box);pg.appendChild(weekBox);
+  function drawAll(){draw();drawWeek()}
+  function draw(){
+    var calc=prodPlanCalc(DB.prodPlans||[]);
+    var rows=calc.filter(function(x){
+      return inRange(x.p.date.g,getJVal(fFrom)&&getJVal(fFrom).g,getJVal(fTo)&&getJVal(fTo).g)
+        &&(!fSec.value||x.p.section===fSec.value)});
+    var today=todayJ();
+    var tps=calc.filter(function(x){return jCmp(x.p.date,today)===0});
+    sumBox.innerHTML='';sumBox.appendChild(h('div',{class:'grid4'},
+      statCard('🗓️',tps.length,'بخش برنامه‌ریزی‌شدهٔ امروز','var(--blue)'),
+      statCard('🎯',tps.reduce(function(s,x){return s+(toNum(x.p.target)||0)},0),'جمع هدف امروز','var(--gold)'),
+      statCard('✅',tps.reduce(function(s,x){return s+x.act},0),'عملکرد واقعی امروز','var(--green)'),
+      statCard('⚠️',tps.filter(function(x){return x.p.shortage}).length,'کسری مواد امروز','var(--rose)')));
+    box.innerHTML='';
+    box.appendChild(table([
+      {t:'کد',g:function(x){return h('b',{class:'num'},x.p.code)}},
+      {t:'تاریخ',g:function(x){return h('div',{},jStr(x.p.date),h('div',{class:'small mut'},prodWeekdayName(x.p.date)))}},
+      {t:'بخش',g:function(x){return h('span',{class:'badge bg-gray'},x.p.section)}},
+      {t:'هدف',g:function(x){return h('b',{class:'num'},fmtN(x.p.target))}},
+      {t:'عملکرد',g:function(x){return h('span',{class:'num'},fmtN(x.act))}},
+      {t:'انحراف روز',g:function(x){var d=(toNum(x.p.target)||0)-x.act;
+        return d<=0?h('span',{class:'badge bg-green'},'برآورده ✓'):h('span',{class:'badge bg-red'},'−'+fmtN(d))}},
+      {t:'عقب‌ماندگی',g:function(x){return x.lag>0?h('span',{class:'badge bg-violet'},fmtN(x.lag)):'—'}},
+      {t:'ظرفیت',g:function(x){return h('div',{},h('span',{class:'small'},prodCapLabel(x.p)),
+        prodCapWarn(x.p)?h('div',{},h('span',{class:'badge bg-red'},'فراتر از ظرفیت ⚠️')):null)}},
+      {t:'سفارش مرتبط',g:function(x){var oi=prodPlanOrderInfo(x.p);
+        return oi?h('div',{},h('span',{class:'num'},oi.o.code),h('div',{},h('span',{class:'badge '+oi.pri.cls},oi.pri.t))):'—'}},
+      {t:'کسری مواد',g:function(x){return x.p.shortage?h('div',{},h('span',{class:'badge bg-rose'},'کسری دارد ⚠️'),
+        x.p.shortageNote?h('div',{class:'small mut'},x.p.shortageNote):null):'—'}},
+      {t:'توضیح',g:function(x){return x.p.note||'—'}},
+      ],rows,{pager:'prodPlan',emoji:'🗓️',emptyMsg:'در این بازه برنامه‌ای ثبت نشده — با «+ برنامهٔ جدید» شروع کنید',
+      sorts:[{label:'تاریخ',cmp:function(a,b){return jCmp(a.p.date,b.p.date)}},
+        {label:'بخش',cmp:function(a,b){var x=nameKey(a.p.section),y=nameKey(b.p.section);return x<y?-1:x>y?1:0}},
+        {label:'هدف',cmp:function(a,b){return (toNum(a.p.target)||0)-(toNum(b.p.target)||0)}}],
+      actions:function(x){return h('div',{class:'row gap6'},
+        h('button',{class:'btn sm',onclick:function(){prodOpenPlan(x.p)}},'✏️'),
+        h('button',{class:'btn sm',onclick:function(){prodPlanHist(x.p)}},'📜 تاریخچه'),
+        delBtn('برنامهٔ '+x.p.code+' حذف شود؟',function(){
+          DB.prodPlans=DB.prodPlans.filter(function(y){return y!==x.p});
+          actLog('delete','حذف برنامهٔ روزانه '+x.p.code);saveDB();drawAll()}))}}))}
+  function drawWeek(){
+    weekBox.innerHTML='';
+    weekBox.appendChild(h('div',{class:'spread wrap mb8'},
+      h('h3',{},'📅 شبکهٔ هفتهٔ بخش‌ها'),
+      h('span',{class:'mut small'},'هدف هر بخش در ۷ روز — ⚠️ یعنی کسری مواد ثبت شده')));
+    var fW=jDateInp(todayJ(),drawWeek);
+    weekBox.appendChild(h('div',{class:'row gap6 wrap mb8'},
+      h('div',{style:'min-width:150px'},fld('شروع هفته',fW))));
+    var start=getJVal(fW)||todayJ();
+    var base=j2d(start.jy,start.jm,start.jd);
+    var days=[];
+    for(var i=0;i<7;i++)days.push(d2j(base+i));
+    var secs=prodPlanSections();
+    if(!secs.length){weekBox.appendChild(h('div',{class:'fhint'},'بخشی برای نمایش نیست.'));return}
+    /* جدول دستی — سربرگ و سلول‌های هدف */
+    var wrap=h('div',{class:'twrap'});
+    var tbl=h('table',{class:'tbl'});
+    var thead=h('thead');
+    var trh=h('tr',{},h('th',{},'بخش'));
+    days.forEach(function(d){trh.appendChild(h('th',{},h('div',{},jStr(d)),h('div',{class:'small mut'},prodWeekdayName(d))))});
+    thead.appendChild(trh);
+    var tb=h('tbody');
+    secs.forEach(function(sec){
+      var tr=h('tr',{},h('td',{},h('span',{class:'badge bg-gray'},sec)));
+      days.forEach(function(d){
+        var pl=(DB.prodPlans||[]).find(function(p){return p.section===sec&&jCmp(p.date,d)===0});
+        tr.appendChild(h('td',{},pl?h('div',{},h('b',{class:'num'},fmtN(pl.target)),
+          pl.shortage?h('span',{class:'badge bg-rose'},'⚠️'):null,
+          h('div',{class:'small mut'},'واقعی '+fmtN(prodActualFor(d,sec)))):h('span',{class:'mut'},'—')))});
+      tb.appendChild(tr)});
+    tbl.appendChild(thead);tbl.appendChild(tb);
+    wrap.appendChild(tbl);
+    weekBox.appendChild(wrap)}
+  fSec.addEventListener('change',drawAll);drawAll();
+  setStatsHook('prodPlan',drawAll)}};
+
+/* ---------- A06: چرخهٔ وضعیت اسناد (v6.15) ---------- */
+function docSt(r){return r.st||'draft'}
+var DOC_STATES={
+  draft:{t:'پیش‌نویس',cls:'bg-gray',ic:'📝'},
+  sent:{t:'در انتظار تأیید',cls:'bg-blue',ic:'📤'},
+  approved:{t:'تأییدشده',cls:'bg-teal',ic:'✅'},
+  toKian:{t:'ارسال به کیان',cls:'bg-violet',ic:'🔄'},
+  ok:{t:'ثبت موفق در کیان',cls:'bg-green',ic:'🌟'},
+  err:{t:'خطا در ثبت',cls:'bg-red',ic:'⛔'},
+  void:{t:'ابطال‌شده',cls:'bg-rose',ic:'🚫'}};
+var DOC_FLOW={
+  draft:[{to:'sent',label:'ارسال برای تأیید',rev:false}],
+  sent:[{to:'approved',label:'تأیید',rev:false},{to:'draft',label:'برگشت به پیش‌نویس',rev:true}],
+  approved:[{to:'toKian',label:'ارسال به کیان',rev:false},{to:'draft',label:'برگشت برای اصلاح',rev:true},{to:'void',label:'ابطال',rev:true}],
+  toKian:[{to:'ok',label:'ثبت موفق',rev:false},{to:'err',label:'ثبت خطا',rev:false}],
+  err:[{to:'toKian',label:'اصلاح و ارسال دوباره',rev:false},{to:'void',label:'ابطال',rev:true}],
+  ok:[{to:'void',label:'ابطال با رویداد معکوس',rev:true}],
+  void:[]};
+function docStateInfo(k){return DOC_STATES[k]||{t:k||'—',cls:'bg-gray',ic:'📄'}}
+function docStateBadge(r){var s=docStateInfo(docSt(r));return h('span',{class:'badge '+s.cls},s.ic+' '+s.t)}
+function docHistSeed(r){
+  if(!Array.isArray(r.stHist))r.stHist=[];
+  if(!r.stHist.length)
+    r.stHist.push({ts:Date.now(),by:'سیستم',from:'',to:'draft',note:'ایجاد سند (پیش از آغاز گردش کار)'})}
+function docDocs(){
+  var out=[];
+  (DB.invoices||[]).forEach(function(v){out.push({kindKey:'inv',kind:'فاکتور فروش کارگاه',r:v,date:v.date,amount:toNum(v.final),title:v.customer||'—'})});
+  (DB.sales||[]).forEach(function(s){out.push({kindKey:'sal',kind:'فروش فروشگاه',r:s,date:s.date,amount:toNum(s.total),title:nameOfById(DB.products,s.productId)})});
+  (DB.expenses||[]).forEach(function(e){out.push({kindKey:'exp',kind:'هزینه',r:e,date:e.date,amount:toNum(e.amount),title:e.title||'—'})});
+  return out}
+function docAdvance(d,toKey,done){
+  var r=d.r,from=docSt(r);
+  var tr=(DOC_FLOW[from]||[]).filter(function(f){return f.to===toKey})[0];
+  if(!tr){toast('گذار از «'+docStateInfo(from).t+'» به «'+docStateInfo(toKey).t+'» مجاز نیست','err');return}
+  var fN=inp({ph:'توضیح (اختیاری)'});
+  var md=modal({title:tr.label+' — سند '+toFa(r.code),
+    body:h('div',{},
+      h('div',{class:'row gap6 wrap mb8'},
+        h('span',{class:'badge '+docStateInfo(from).cls},docStateInfo(from).ic+' '+docStateInfo(from).t),
+        h('span',{class:'mut'},'←'),
+        h('span',{class:'badge '+docStateInfo(toKey).cls},docStateInfo(toKey).ic+' '+docStateInfo(toKey).t)),
+      h('div',{class:'fhint mb8'},'سند: '+d.kind+' — '+d.title+' — مبلغ '+fmtM(d.amount)),
+      (tr.rev||toKey==='err')?h('div',{class:'fhint mb8'},toKey==='void'
+        ?'🔒 این گذار معکوس است: سابقهٔ اصلی حفظ می‌شود و رویداد معکوس ابطال ثبت می‌گردد.'
+        :'🔒 این گذار معکوس است و سابقهٔ اصلی حفظ می‌شود.'):null,
+      fld('توضیح',fN)),
+    footer:h('div',{},h('button',{class:'btn gold',onclick:save},'💾 ثبت تغییر وضعیت')),onSave:save});
+  function save(){
+    docHistSeed(r);
+    var note=norm(fN.value);
+    if(toKey==='void')note=(note?note+' — ':'')+'ابطال با رویداد معکوس؛ سابقهٔ اصلی حفظ شد';
+    else if(tr.rev)note=(note?note+' — ':'')+'رویداد معکوس گردش کار';
+    r.st=toKey;
+    r.stHist.push({ts:Date.now(),by:CUR.fullName,from:from,to:toKey,note:note});
+    actLog('edit','چرخهٔ وضعیت سند '+toFa(r.code)+' ('+d.kind+'): '+docStateInfo(from).t+' ← '+docStateInfo(toKey).t);
+    saveDB();md.close();
+    if(window._docDraw)window._docDraw();
+    try{refreshStats()}catch(e){}
+    toast('وضعیت سند به «'+docStateInfo(toKey).t+'» تغییر کرد ✅');return true}}
+function docStHistModal(d){
+  var r=d.r;docHistSeed(r);
+  var hh=(r.stHist||[]).slice().reverse();
+  var md=modal({title:'سابقهٔ گردش کار — سند '+toFa(r.code),size:'wide',
+    body:h('div',{},
+      h('div',{class:'fhint mb8'},d.kind+' — '+d.title+' — وضعیت فعلی: '+docStateInfo(docSt(r)).t),
+      hh.length?table([
+        {t:'زمان',g:function(x){return new Date(x.ts).toLocaleString('fa-IR')}},
+        {t:'کاربر',g:function(x){return x.by||'—'}},
+        {t:'گذار',g:function(x){return (x.from?docStateInfo(x.from).t:'ایجاد')+' ← '+docStateInfo(x.to).t}},
+        {t:'توضیح',g:function(x){return x.note||'—'}}],hh,{emoji:'📜',emptyMsg:'—'})
+      :h('div',{class:'fhint'},'هنوز گذاری ثبت نشده — با اولین تغییر وضعیت، سابقه ثبت می‌شود.')),
+    footer:h('div',{},h('button',{class:'btn',onclick:function(){md.close()}},'بستن'))})}
+PAGES.docStates={render:function(pg){
+  pg.appendChild(pageHead('چرخهٔ وضعیت اسناد','گردش کار اسناد از پیش‌نویس تا ثبت در کیان — هر گذار با کاربر، زمان و توضیح ثبت می‌شود؛ ابطال با رویداد معکوس و حفظ سابقهٔ اصلی'));
+  var fKind=selEl([{value:'',label:'— همهٔ انواع —'},{value:'inv',label:'فاکتور فروش کارگاه'},
+    {value:'sal',label:'فروش فروشگاه'},{value:'exp',label:'هزینه'}],'');
+  var fSt=selEl([{value:'',label:'— همهٔ وضعیت‌ها —'}].concat(Object.keys(DOC_STATES).map(function(k){
+    return{value:k,label:DOC_STATES[k].ic+' '+DOC_STATES[k].t}})),'');
+  var fQ=inp({ph:'🔍 جستجو… (کد، شرح)'});
+  var sumBox=h('div',{}),box=h('div',{});
+  pg.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap'},
+    h('div',{style:'min-width:180px'},fld('نوع سند',fKind)),
+    h('div',{style:'min-width:190px'},fld('وضعیت',fSt)),
+    fQ)));
+  pg.appendChild(sumBox);pg.appendChild(box);
+  function list(){
+    var q=norm(fQ.value);
+    return docDocs().filter(function(d){
+      if(fKind.value&&d.kindKey!==fKind.value)return false;
+      if(fSt.value&&docSt(d.r)!==fSt.value)return false;
+      if(q&&!matchWild(q,d.r.code||'')&&!matchWild(q,d.title||''))return false;
+      return true}).sort(function(a,b){
+      var c=jCmp(b.date,a.date);if(c)return c;
+      return String(a.r.code).localeCompare(String(b.r.code))})}
+  function draw(){
+    var ds=docDocs();
+    var cnt=function(ks){return ds.filter(function(d){return ks.indexOf(docSt(d.r))>=0}).length};
+    sumBox.innerHTML='';sumBox.appendChild(h('div',{class:'grid4'},
+      statCard('📝',cnt(['draft']),'پیش‌نویس','var(--blue)'),
+      statCard('🔄',cnt(['sent','approved','toKian']),'در جریان گردش کار','var(--violet)'),
+      statCard('🌟',cnt(['ok']),'ثبت موفق در کیان','var(--green)'),
+      statCard('⛔',cnt(['err'])+cnt(['void']),'خطا / ابطال‌شده','var(--rose)')));
+    box.innerHTML='';
+    box.appendChild(h('div',{class:'fhint mb8'},'💡 گردش کار: پیش‌نویس ← ارسال برای تأیید ← تأیید ← ارسال به کیان ← ثبت موفق یا خطا (خطا ← اصلاح و ارسال دوباره). ابطال از تأیید/خطا/ثبت موفق با رویداد معکوس انجام می‌شود و سابقهٔ اصلی حفظ می‌ماند. حذف فیزیکی سند فقط در وضعیت پیش‌نویس مجاز است. تأثیر مالی گزارش‌ها به این چرخه وابسته نیست.'));
+    box.appendChild(table([
+      {t:'کد',g:function(d){return h('b',{class:'num'},toFa(d.r.code||'—'))}},
+      {t:'نوع',g:function(d){return h('span',{class:'badge bg-gray'},d.kind)}},
+      {t:'تاریخ',g:function(d){return jStr(d.date)}},
+      {t:'شرح',g:function(d){return d.title||'—'}},
+      {t:'مبلغ',g:function(d){return fmtM(d.amount)}},
+      {t:'وضعیت',g:function(d){return docStateBadge(d.r)}},
+      {t:'آخرین رویداد',g:function(d){var hh=d.r.stHist||[];var x=hh[hh.length-1];
+        return x?h('div',{class:'small'},'به «'+docStateInfo(x.to).t+'»',h('div',{class:'mut'},(x.by||'—')+' — '+new Date(x.ts).toLocaleDateString('fa-IR'))):h('span',{class:'mut small'},'—')}},
+      ],list(),{pager:'docStList',emoji:'📋',emptyMsg:'سندی برای نمایش نیست — اسناد پس از ثبت در فاکتور فروش کارگاه، فروش فروشگاه و هزینه‌ها اینجا گردش کار می‌شوند',
+      sorts:[{label:'تاریخ',cmp:function(a,b){return jCmp(b.date,a.date)}},
+        {label:'مبلغ',cmp:function(a,b){return (toNum(b.amount)||0)-(toNum(a.amount)||0)}}],
+      actions:function(d){
+        var flow=DOC_FLOW[docSt(d.r)]||[];
+        var kids=flow.map(function(f){
+          return h('button',{class:'btn sm'+(f.rev?' ghost':''),onclick:function(){docAdvance(d,f.to,draw)}},f.label)});
+        kids.push(h('button',{class:'btn sm',onclick:function(){docStHistModal(d)}},'📜 سابقه'));
+        return h('div',{class:'row gap6'},kids)}}))}
+  fKind.addEventListener('change',draw);fSt.addEventListener('change',draw);
+  fQ.addEventListener('input',debounce(draw,200));
+  window._docDraw=draw;draw();
+  setStatsHook('docStates',draw)}};
+
 PAGES.expenses={render:function(pg){
   pg.appendChild(pageHead('هزینه‌های متفرقه','ثبت هزینه‌های شخصی، کارگاه، دستمزد کارگران و… با انتخاب کارت/حساب بانکی'));
   var sumCard=h('div',{});var box=h('div',{});
@@ -5460,11 +6500,12 @@ PAGES.expenses={render:function(pg){
       {t:'مبلغ',g:function(r){return h('b',{class:'redTx'},fmtM(r.amount))}},
       {t:'پرداخت',g:function(r){if(r.payMethod==='cheque')return h('span',{class:'badge bg-violet'},'🧾 چک'+(r.chequeDue?' — سررسید '+jStr(r.chequeDue):''));
         return payMethodLabel(r.payMethod)+(r.payMethod==='card'&&r.accountId?(' — '+nameOfById(DB.accounts,r.accountId)):'')}},
+      {t:'چرخه',g:function(r){return docStateBadge(r)}},
       {t:'پیوست',g:function(r){return phThumb(r,'photo',r.title)}},
       {t:'توضیح',g:function(r){return r.note||'—'}}],rows,
       {pager:'expList',
       sorts:[{label:'تاریخ',cmp:function(a,b){return jCmp(a.date,b.date)}},{label:'مبلغ',cmp:function(a,b){return a.amount-b.amount}},{label:'عنوان',cmp:function(a,b){var x=norm(a.title),y=norm(b.title);return x<y?-1:x>y?1:0}}],
-      actions:function(r){return delBtn('این هزینه حذف شود؟ (چکِ ثبت‌شدهٔ همین هزینه هم حذف می‌شود)',function(){
+      actions:function(r){return docSt(r)!=='draft'?h('span',{class:'mut small',title:'سند دارای گردش کار — فقط ابطال مجاز است'},'🔒'):delBtn('این هزینه حذف شود؟ (چکِ ثبت‌شدهٔ همین هزینه هم حذف می‌شود)',function(){
         DB.expenses=DB.expenses.filter(function(x){return x.id!==r.id});
         actLog('delete','حذف هزینه — '+r.title);
         DB.cheques=DB.cheques.filter(function(c){return c.expenseId!==r.id});
@@ -5831,7 +6872,17 @@ PAGES.reports={render:function(pg){
           outs.map(function(r){return{c:r.code,d:jStr(r.date),p:nameOfById(DB.products,r.productId),q:fmtN(r.qty),s:nameOfById(DB.shops,r.shopId),t:fmtM(r.total)}}))})}}}
   /* ---------- v3.1: گزارش مستقل «فروش فروشگاه‌ها» (قبلاً این تب گزارش انبار را نشان می‌داد) ---------- */
   function shop(){var fFrom=jDateInp(jFromGOffset(-90)),fTo=jDateInp(todayJ());
-    var fSh=selEl([{value:'',label:'— همهٔ فروشگاه‌ها —'}].concat(DB.shops.map(function(s){return{value:s.id,label:s.name}})),'');
+    /* v6.12 (رفع O01): فهرست فیلتر از همهٔ شناسه‌های معتبر پر می‌شود — فروشگاه‌های
+       ثبت‌شده + هر شناسهٔ فروشگاه داخل اسناد فروش/حواله؛ فروشگاه حذف‌شده هم قابل فیلتر می‌ماند */
+    function shopOpts(){var seen={},out=[{value:'',label:'— همهٔ فروشگاه‌ها —'}];
+      function add(id){if(!id||seen[id])return;seen[id]=1;
+        var sh=DB.shops.find(function(s){return s.id===id});
+        out.push({value:id,label:sh?sh.name:'فروشگاه بدون نام ('+String(id).slice(-4)+')'})}
+      (DB.shops||[]).forEach(function(s){add(s.id)});
+      (DB.sales||[]).forEach(function(r){add(r.shopId)});
+      (DB.transfers||[]).forEach(function(r){add(r.shopId)});
+      return out}
+    var fSh=selEl(shopOpts(),'');
     var area=h('div',{class:'mt14'});
     body.appendChild(h('div',{class:'card mb8'},h('div',{class:'row gap6 wrap',style:'align-items:flex-end'},
       h('div',{style:'min-width:150px'},fld('از',fFrom)),h('div',{style:'min-width:150px'},fld('تا',fTo)),
@@ -5841,6 +6892,8 @@ PAGES.reports={render:function(pg){
         h('button',{class:'btn green',onclick:function(){if(!window._shopPrint)run();window._shopPrint()}},'🖨️ چاپ گزارش'),
         h('button',{class:'btn',onclick:function(){if(!window._shopPrint)run();pdfSave('گزارش فروش فروشگاه‌ها',function(){window._shopPrint()})}},'📄 ذخیره PDF'),
         h('button',{class:'btn',onclick:function(){repHistModal('shop',area)}},'🗂 گزارش‌های ذخیره‌شده'))))))
+    if(!(DB.shops||[]).length)body.appendChild(h('div',{class:'fhint mb8'},
+      '💡 هنوز فروشگاهی در «اطلاعات پایه ← فروشگاه‌ها» ثبت نشده است — فهرست فیلتر از شناسه‌های داخل اسناد فروش هم پر می‌شود؛ برای نام‌گذاری درست شعبه‌ها ابتدا فروشگاه‌ها را ثبت کنید.'));
     body.appendChild(area);
     function run(){var rng=rangeFromInputs(fFrom,fTo);area.innerHTML='';
       var rows=sortByDate(DB.sales.filter(function(s){return inRange(s.date.g,rng.from,rng.to)&&(!fSh.value||s.shopId===fSh.value)}));
@@ -6638,13 +7691,14 @@ PAGES.admin={render:function(pg){
       h('button',{class:'btn gold',onclick:function(){var p=toNum(pct.value);
         if(p<1||p>100){toast('درصد باید بین ۱ تا ۱۰۰ باشد','err');return}
         var f=dirPlus.checked?(1+p/100):(1-p/100);
-        confirmBox('با درصد '+toFa(p)+'٪ ('+(dirPlus.checked?'افزایش':'کاهش')+') مبالغ انتخاب‌شده تعدیل می‌شوند. این عمل قابل بازگشت نیست — ابتدا پشتیبان بگیرید. ادامه؟',{danger:true,ok:'انجام بده'})
+        confirmBox('با درصد '+toFa(p)+'٪ ('+(dirPlus.checked?'افزایش':'کاهش')+') مبالغ انتخاب‌شده تعدیل می‌شوند. این عمل قابل بازگشت نیست — ابتدا پشتیبان بگیرید. '
+          +((cWh.checked||cSale.checked)?'⚠️ «نرخ رکوردهای انبار'+(cSale.checked?' و فروش‌ها/حواله‌های گذشته':'')+'» انتخاب شده — اسناد قطعی گذشته بازنویسی می‌شوند؛ طبق قواعد حسابداری اصلاح گذشته باید با سند اصلاحی کیان‌پرداز انجام شود و این گزینه فقط با تأیید حسابدار به‌کار برود. ':'')+'ادامه؟',{danger:true,ok:'انجام بده'})
           .then(function(ok){if(!ok)return;var n=0;
             if(cProd.checked)DB.products.forEach(function(x){if(x.price){x.price=Math.round(x.price*f);n++}});
             if(cWh.checked)DB.warehouseIn.forEach(function(x){x.price=Math.round(x.price*f);x.total=x.qty*x.price;n++});
             if(cSale.checked){DB.transfers.forEach(function(x){x.price=Math.round(x.price*f);x.total=x.qty*x.price;n++});
               DB.sales.forEach(function(x){x.price=Math.round(x.price*f);x.total=x.qty*x.price;n++})}
-            saveDB();refreshStats();toast('تعدیل '+fmtN(n)+' رکورد انجام شد ✅')})}},'⚡ اجرای تعدیل')))}
+            saveDB();refreshStats();try{actLog('edit','تعدیل درصدی مبالغ: '+(dirPlus.checked?'افزایش':'کاهش')+' '+toFa(p)+'٪ — '+fmtN(n)+' رکورد'+((cWh.checked||cSale.checked)?' (شامل اسناد گذشته)':''))}catch(e){}toast('تعدیل '+fmtN(n)+' رکورد انجام شد ✅')})}},'⚡ اجرای تعدیل')))}
   /* --- درخواست ۱۷ + v3.1 (درخواست ۳): ثبت تغییرات قیمت با فهرست تیک‌دار ---
      محصولات جستجو و تیک‌دار می‌شوند و یکجا «افزودن به فهرست» زده می‌شود */
   function priceChg(){var picked=[];
@@ -6683,7 +7737,7 @@ PAGES.admin={render:function(pg){
     function apply(){if(!picked.length){toast('حداقل یک محصول به فهرست اضافه کنید','err');return}
       var np=toNum(fPrice.value);if(np<=0){toast('قیمت جدید را وارد کنید','err');return}
       confirmBox('قیمت '+fmtN(picked.length)+' محصول انتخابی به '+fmtM(np)+' تغییر می‌کند'+
-        (cWh.checked?' (همراه با رکوردهای ورود کالا در انبار)':'')+'. ادامه می‌دهید؟',{ok:'ثبت کن'})
+        (cWh.checked?' (همراه با رکوردهای ورود کالا در انبار)':'')+(cSale.checked?' — ⚠️ شامل فروش‌ها و حواله‌های گذشته (بازنویسی اسناد قطعی؛ فقط با تأیید حسابدار)':'')+'. ادامه می‌دهید؟',{ok:'ثبت کن'})
         .then(function(ok){if(!ok)return;
           var n=0;
           picked.forEach(function(p){
@@ -6691,7 +7745,7 @@ PAGES.admin={render:function(pg){
             if(cWh.checked)DB.warehouseIn.forEach(function(w){if(w.productId===p.id){w.price=np;w.total=w.qty*np;n++}});
             if(cSale.checked){DB.transfers.forEach(function(t){if(t.productId===p.id){t.price=np;t.total=t.qty*np;n++}});
               DB.sales.forEach(function(sl){if(sl.productId===p.id){sl.price=np;sl.total=sl.qty*np;n++}})}});
-          saveDB();refreshStats();picked.length=0;drawChips();fPrice.value='';fPrice._sync();
+          saveDB();refreshStats();try{actLog('edit','ثبت تغییرات قیمت '+fmtN(picked.length)+' محصول به '+fmtM(np)+((cWh.checked||cSale.checked)?' — شامل اسناد گذشته':''))}catch(e){}picked.length=0;drawChips();fPrice.value='';fPrice._sync();
           toast('قیمت '+fmtN(n)+' رکورد به‌روزرسانی شد ✅')})}
   }
   show()}};
@@ -7155,7 +8209,7 @@ function pdfBtn(title,fn){return h('button',{class:'btn',type:'button',title:'ذ
    ریست رمز کاربران (از جمله مدیر اصلی)، تغییر ظاهر و برند، پشتیبان‌گیری.
    همه‌ی تنظیمات داخل DB.console ذخیره می‌شود و با پشتیبان‌گیری جابجا می‌شود. */
 
-var APP_VERSION='6.11.5 — شفافیت به‌روزرسانی و پشتیبانی مانیفست: پیغام «قدیمی‌تر بودن سایت» حالا شمارهٔ نسخهٔ سایت را هم نشان می‌دهد و اگر نتیجه از آینهٔ jsDelivr (که گاهی چند ساعت عقب‌تر از گیت‌هاب است) گرفته شده باشد صراحتاً ذکر می‌کند؛ فایل مانیفست JSON حالا کلیدهای version/download_url/release_notes را هم قبول می‌کند و اگر JSON ویرگول جاافتاده داشته باشد به‌جای خطای انگلیسی، پیام واضح فارسی می‌دهد | ۶.۱۱.۴ — | ۶.۱۱.۳ — | ۶.۱۱.۲ — | ۶.۱۱.۱ — اصلاحات فاکتور فروش کارگاه: (۱) تخفیف درصدی — به‌جای مبلغ، درصد تخفیف کل فاکتور وارد می‌شود (مثلاً ۲۰ یعنی ۲۰٪ از کل فاکتور کسر می‌شود) و ستون تخفیف ردیفی حذف شد؛ (۲) فیلدهای «پرداخت‌شده» و «مانده» از فرم و لیست و چاپ و گزارش فاکتور حذف شدند چون فروش کارگاه نقدی است؛ (۳) ستون قیمت تمام‌شده از جدول محصولات انبار (و خروجی CSV آن) حذف شد | ماژول «🖨️ فاکتور فروش کارگاه»: صدور فاکتور فروش مستقیم از موجودی انبار — کالا را از انبار انتخاب می‌کنید، قیمت واحد خودکار می‌آید (قیمت فروش محصول یا آخرین تعرفهٔ مصوب) و فقط تعداد را وارد می‌کنید؛ تخفیف درصدی و روش پرداخت؛ چاپ فاکتور رسمی با شماره و تاریخ و مبلغ به حروف فارسی برای دادن به مشتری؛ ویرایش و لغو و حذف فاکتور با اصلاح خودکار موجودی انبار؛ تب جدید «🏆 پرفروش‌ها» با نمودار؛ رفع کامل مشکل منوها بعد از به‌روزرسانی: (۱) سپر پایداری منو — اگر به هر دلیل فهرست ماژول‌ها هنگام باز شدن ناقص باشد، مرتب‌سازی/پاک‌سازی منو اجرا نمی‌شود تا جایگاه و آیتم‌های منوی شما هرگز با فهرست ناقص بازنویسی نشود؛ (۲) منوهای تازه‌نفس همیشه دیده می‌شوند — هر ماژولی که برای اولین بار در نسخهٔ جدید بیاید، اگر به هر دلیل در فهرست مخفی‌ها باشد خودکار آزاد و در سابقهٔ فعالیت ثبت می‌شود؛ (۳) نجات ذخیره‌سازی در صورت پر شدن حافظهٔ مرورگر — اگر نوشتن فشرده به‌خاطر کمبود جا شکست بخورد، همان داده به‌صورت خام دوباره تلاش می‌شود (برای داده‌های عکس‌دار، نسخهٔ فشرده حتی بزرگ‌تر است)؛ نتیجه: بعد از نصب نسخهٔ جدید و بستن/باز کردن برنامه، همهٔ منوها و تنظیمات سر جایشان می‌مانند | بهبودهای 6.10.4 — لیست قیمت فقط با جستجو + ترتیب تاریخ اختیاری در همهٔ چاپ‌ها: (۱) در گزارش «🏷️ لیست قیمت محصولات» بخش دسته و ستون دسته حذف شد — حالا فقط با جستجو محصولات را تیک می‌زنید (هر چند محصول از هر دسته‌ای) و خطای حالت دسته دیگر وجود ندارد؛ (۲) ترتیب تاریخ در «همهٔ» چاپ‌های دارای تاریخ قابل انتخاب است — از پیشخوان مدیریت ← برند و ظاهر ← «📅 ترتیب تاریخ در چاپ گزارش‌ها» صعودی (قدیم به جدید) یا نزولی (جدید به قدیم)؛ روی عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان، ورود و خروج انبار، فروش فروشگاه‌ها، هزینه‌ها، صورت‌حساب نسیه و برگه‌های تسویه اعمال می‌شود؛ (۳) میانبر دسکتاپ بعد از نصب یا به‌روزرسانی، شمارهٔ نسخه را در نام خود نشان می‌دهد (مثل «گالری هنری آوا 6.10.4») | بهبودهای 6.10.3 — رفع اشکال گزارش‌ها + گزارش جدید لیست قیمت + پایداری منو: (۱) چاپ گزارش عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا همیشه دقیقاً به ترتیب تاریخ است — حتی وقتی تاریخِ بعضی رکوردها از نسخه‌های قدیمی یا فایل اکسل به‌صورت متن ذخیره شده باشد (ترمیم خودکار تاریخ‌ها هنگام باز شدن برنامه + مقایسهٔ امن تاریخ در همهٔ مرتب‌سازی‌ها) و تفکیک روزانهٔ صفحهٔ گزارش هم مرتب شد؛ (۲) گزارش جدید «🏷️ لیست قیمت محصولات» در گزارش‌های حرفه‌ای — انتخاب یک دستهٔ کامل (مثل ست پذیرایی‌ها) یا انتخاب دستی هر چند محصول با جستجو، عنوان دلخواه برای لیست، نام شرکت/مشتری روی کاغذ، ستون‌های اختیاری (کد/دسته/موجودی)، منبع قیمت (قیمت محصول یا آخرین تعرفهٔ مصوب)، چاپ و PDF و CSV و ذخیره در تاریخچهٔ گزارش‌ها؛ (۳) پایداری منوها — جایگاه و آیتم‌های منو بعد از بستن و باز کردن برنامه هیچ‌وقت عوض نمی‌شود: id های ناموجود از تنظیمات منو پاک و ماژول‌های تازه به ترتیب پیش‌فرض به انتها اضافه می‌شوند و مخفی‌کردن/تغییر نام/گروه‌ها/انتقال به پیشخوان دست‌نخورده می‌ماند | بهبودهای 6.10.2 — امنیت پیشخوان مدیریت: گیت رمز ورود به پیشخوان (رمز اولیه admin1405 — هش SHA-256 با salt، همراه پشتیبان ذخیره می‌شود) + بخش جدید «🔐 امنیت پیشخوان» داخل خود پیشخوان برای تغییر رمز و قفل دستی + ثبت تلاش‌های ناموفق در سابقهٔ فعالیت | قابلیت‌های 6.10.1 — پرس‌وجوهای تکمیلی: (۱) تاریخ تولد/سالگرد برای مشتری‌ها + هشدار تولد در داشبورد و پاپ‌آپ + کارت «🎂 تولدهای نزدیک»؛ (۲) دکمهٔ «⧉ تکرار سفارش» — ساختن کپی فاکتور با همان مشتری و اقلام در یک کلیک؛ (۳) چاپ «برگهٔ شمارش موجودی انبار» با ستون خالی برای شمارش فیزیکی؛ (۴) هشدار «تسویهٔ ماه قبل نیروها انجام نشده» در ۱۲ روز اول هر ماه؛ (۵) هشدار سفارش‌هایی که موعد تحویل ندارند تا فراموش نشوند؛ (۶) نمودار مقایسهٔ فروش ماه‌به‌ماه امسال و پارسال در داشبورد؛ (۷) فیلتر سریع تاریخ در سفارش‌ها (همه/فقط امروز/این هفته/این ماه) | قابلیت‌های 6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
+var APP_VERSION='6.15.0 — چرخهٔ وضعیت اسناد (A06 همگام‌سازی کیان‌پرداز): گردش کار هفت‌مرحله‌ای پیش‌نویس ← ارسال برای تأیید ← تأیید ← ارسال به کیان ← ثبت موفق/خطا ← اصلاح/ابطال روی فاکتور فروش کارگاه، فروش فروشگاه و هزینه‌ها؛ صفحهٔ جدید «چرخهٔ وضعیت اسناد» با گذارهای مجاز، سابقهٔ کامل هر گذار (کاربر/زمان/توضیح)، رویداد معکوس هنگام ابطال و حفظ سابقهٔ اصلی؛ حذف فیزیکی سند فقط در پیش‌نویس مجاز است و نشان وضعیت در جدول هر سه نوع سند نمایش داده می‌شود | ۶.۱۴.۰ — برنامهٔ روزانهٔ تولید (P05 همگام‌سازی کیان‌پرداز): صفحهٔ جدید «برنامهٔ روزانهٔ تولید» — برنامهٔ هر بخش برای هر روز با ظرفیت نفر/قالب/کوره و هشدار فراتر رفتن از ظرفیت، اتصال به سفارش تولید و نمایش اولویت آن، ثبت کسری مواد، محاسبهٔ عقب‌ماندگی تجمعی هر بخش (هدف منهای عملکرد واقعی ثبت‌شده)، شبکهٔ هفتهٔ بخش‌ها و ثبت تاریخی هر تغییر هدف (چه‌کسی، چه‌زمانی، از چه عددی به چه عددی) | ۶.۱۳.۰ — فاز دو همگام‌سازی کیان‌پرداز (تولید و ساخت): چهار ماژول جدید — «سفارش‌های تولید»: محصول، تعداد هدف، منشأ مشتری/موجودی، اولویت، موعد تحویل، مسئول و مسیر ساخت با وضعیت‌های برنامه‌ریزی تا لغو و ثبت علت توقف و کسری؛ «مسیرهای ساخت»: کتابخانهٔ مراحل از آماده‌سازی دوغاب تا بسته‌بندی + تعریف مسیر دلخواه برای هر محصول (مراحل اختیاری و ترتیب واقعی را مدیر تعیین می‌کند)؛ «مراحل ساخت و بچ‌ها»: ثبت مرحله با بچ، مسئول، زمان شروع/پایان، سالم، معیوب، دوباره‌کاری، ضایعات و مانده؛ تحویل با تأیید دریافت‌کننده، تحویل جزئی و تقسیم/ادغام بچ با حفظ ردیابی؛ «موجودی نیمه‌ساخته»: تعداد و عمر مانده در هر مرحله، توقف بیش از حد مصوب، صف انتظار و معادلهٔ کنترل «مانده اول + ورودی = خروجی‌ها + مانده پایان» | ۶.۱۲.۰ — فاز یک همگام‌سازی کیان‌پرداز: گروه‌بندی آکاردئونی منوی کنار برنامه بر اساس عملکرد (داشبورد، انبار، عملکرد نیروها، اطلاعات پایه و تنظیمات، فروش و اسناد مالی، گزارش‌ها و تحلیل، مدیریت سیستم) — باز شدن هر گروه، گروه باز قبلی را خودکار می‌بندد تا منو اسکرول نخورد؛ رفع O01: فیلتر «فروش فروشگاه‌ها» از فروشگاه‌های ثبت‌شده + همهٔ شناسه‌های داخل اسناد فروش/حواله پر می‌شود (فروشگاه حذف‌شده هم قابل فیلتر است)؛ رفع O07: تعدیل قیمت هنگام بازنویسی اسناد قطعی گذشته هشدار حسابداری (سند اصلاحی کیان‌پرداز) می‌دهد و در سابقهٔ فعالیت ثبت می‌شود | ۶.۱۱.۵ — شفافیت منبع به‌روزرسانی و پشتیبانی مانیفست | ۶.۱۱.۴ — | ۶.۱۱.۴ — | ۶.۱۱.۳ — | ۶.۱۱.۲ — | ۶.۱۱.۱ — اصلاحات فاکتور فروش کارگاه: (۱) تخفیف درصدی — به‌جای مبلغ، درصد تخفیف کل فاکتور وارد می‌شود (مثلاً ۲۰ یعنی ۲۰٪ از کل فاکتور کسر می‌شود) و ستون تخفیف ردیفی حذف شد؛ (۲) فیلدهای «پرداخت‌شده» و «مانده» از فرم و لیست و چاپ و گزارش فاکتور حذف شدند چون فروش کارگاه نقدی است؛ (۳) ستون قیمت تمام‌شده از جدول محصولات انبار (و خروجی CSV آن) حذف شد | ماژول «🖨️ فاکتور فروش کارگاه»: صدور فاکتور فروش مستقیم از موجودی انبار — کالا را از انبار انتخاب می‌کنید، قیمت واحد خودکار می‌آید (قیمت فروش محصول یا آخرین تعرفهٔ مصوب) و فقط تعداد را وارد می‌کنید؛ تخفیف درصدی و روش پرداخت؛ چاپ فاکتور رسمی با شماره و تاریخ و مبلغ به حروف فارسی برای دادن به مشتری؛ ویرایش و لغو و حذف فاکتور با اصلاح خودکار موجودی انبار؛ تب جدید «🏆 پرفروش‌ها» با نمودار؛ رفع کامل مشکل منوها بعد از به‌روزرسانی: (۱) سپر پایداری منو — اگر به هر دلیل فهرست ماژول‌ها هنگام باز شدن ناقص باشد، مرتب‌سازی/پاک‌سازی منو اجرا نمی‌شود تا جایگاه و آیتم‌های منوی شما هرگز با فهرست ناقص بازنویسی نشود؛ (۲) منوهای تازه‌نفس همیشه دیده می‌شوند — هر ماژولی که برای اولین بار در نسخهٔ جدید بیاید، اگر به هر دلیل در فهرست مخفی‌ها باشد خودکار آزاد و در سابقهٔ فعالیت ثبت می‌شود؛ (۳) نجات ذخیره‌سازی در صورت پر شدن حافظهٔ مرورگر — اگر نوشتن فشرده به‌خاطر کمبود جا شکست بخورد، همان داده به‌صورت خام دوباره تلاش می‌شود (برای داده‌های عکس‌دار، نسخهٔ فشرده حتی بزرگ‌تر است)؛ نتیجه: بعد از نصب نسخهٔ جدید و بستن/باز کردن برنامه، همهٔ منوها و تنظیمات سر جایشان می‌مانند | بهبودهای 6.10.4 — لیست قیمت فقط با جستجو + ترتیب تاریخ اختیاری در همهٔ چاپ‌ها: (۱) در گزارش «🏷️ لیست قیمت محصولات» بخش دسته و ستون دسته حذف شد — حالا فقط با جستجو محصولات را تیک می‌زنید (هر چند محصول از هر دسته‌ای) و خطای حالت دسته دیگر وجود ندارد؛ (۲) ترتیب تاریخ در «همهٔ» چاپ‌های دارای تاریخ قابل انتخاب است — از پیشخوان مدیریت ← برند و ظاهر ← «📅 ترتیب تاریخ در چاپ گزارش‌ها» صعودی (قدیم به جدید) یا نزولی (جدید به قدیم)؛ روی عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان، ورود و خروج انبار، فروش فروشگاه‌ها، هزینه‌ها، صورت‌حساب نسیه و برگه‌های تسویه اعمال می‌شود؛ (۳) میانبر دسکتاپ بعد از نصب یا به‌روزرسانی، شمارهٔ نسخه را در نام خود نشان می‌دهد (مثل «گالری هنری آوا 6.10.4») | بهبودهای 6.10.3 — رفع اشکال گزارش‌ها + گزارش جدید لیست قیمت + پایداری منو: (۱) چاپ گزارش عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا همیشه دقیقاً به ترتیب تاریخ است — حتی وقتی تاریخِ بعضی رکوردها از نسخه‌های قدیمی یا فایل اکسل به‌صورت متن ذخیره شده باشد (ترمیم خودکار تاریخ‌ها هنگام باز شدن برنامه + مقایسهٔ امن تاریخ در همهٔ مرتب‌سازی‌ها) و تفکیک روزانهٔ صفحهٔ گزارش هم مرتب شد؛ (۲) گزارش جدید «🏷️ لیست قیمت محصولات» در گزارش‌های حرفه‌ای — انتخاب یک دستهٔ کامل (مثل ست پذیرایی‌ها) یا انتخاب دستی هر چند محصول با جستجو، عنوان دلخواه برای لیست، نام شرکت/مشتری روی کاغذ، ستون‌های اختیاری (کد/دسته/موجودی)، منبع قیمت (قیمت محصول یا آخرین تعرفهٔ مصوب)، چاپ و PDF و CSV و ذخیره در تاریخچهٔ گزارش‌ها؛ (۳) پایداری منوها — جایگاه و آیتم‌های منو بعد از بستن و باز کردن برنامه هیچ‌وقت عوض نمی‌شود: id های ناموجود از تنظیمات منو پاک و ماژول‌های تازه به ترتیب پیش‌فرض به انتها اضافه می‌شوند و مخفی‌کردن/تغییر نام/گروه‌ها/انتقال به پیشخوان دست‌نخورده می‌ماند | بهبودهای 6.10.2 — امنیت پیشخوان مدیریت: گیت رمز ورود به پیشخوان (رمز اولیه admin1405 — هش SHA-256 با salt، همراه پشتیبان ذخیره می‌شود) + بخش جدید «🔐 امنیت پیشخوان» داخل خود پیشخوان برای تغییر رمز و قفل دستی + ثبت تلاش‌های ناموفق در سابقهٔ فعالیت | قابلیت‌های 6.10.1 — پرس‌وجوهای تکمیلی: (۱) تاریخ تولد/سالگرد برای مشتری‌ها + هشدار تولد در داشبورد و پاپ‌آپ + کارت «🎂 تولدهای نزدیک»؛ (۲) دکمهٔ «⧉ تکرار سفارش» — ساختن کپی فاکتور با همان مشتری و اقلام در یک کلیک؛ (۳) چاپ «برگهٔ شمارش موجودی انبار» با ستون خالی برای شمارش فیزیکی؛ (۴) هشدار «تسویهٔ ماه قبل نیروها انجام نشده» در ۱۲ روز اول هر ماه؛ (۵) هشدار سفارش‌هایی که موعد تحویل ندارند تا فراموش نشوند؛ (۶) نمودار مقایسهٔ فروش ماه‌به‌ماه امسال و پارسال در داشبورد؛ (۷) فیلتر سریع تاریخ در سفارش‌ها (همه/فقط امروز/این هفته/این ماه) | قابلیت‌های 6.10.0 — بستهٔ بزرگ قابلیت‌های مدیریتی: (۱) بخش جدید «🧮 تسویهٔ نیروها» — قرینهٔ نسیه برای بدهی ما به نیروها: جمع عملکرد هر نقاش/قالب‌ریز/مجسمه‌ساز منهای پرداخت‌شده‌ها، ثبت پرداخت نقدی/کارت/چک، تسویهٔ کامل ماهانه با یک کلیک، برگهٔ تسویهٔ چاپی و نمودار بزرگ‌ترین مانده‌ها؛ (۲) بخش جدید «👥 دفتر مشتریان» — بانک مشتری‌ها خودکار از سفارش‌های خاص + رکورد دستی، تاریخچهٔ خرید هر مشتری و پیام آماده‌شدن سفارش با واتساپ/پیامک/کپی؛ (۳) بخش جدید «📈 سود محصولات» — فروش منهای بهای تمام‌شدهٔ انبار و دستمزد نقاشی، به تفکیک محصول و ماه با نمودار روند، چاپ و PDF؛ (۴) بخش جدید «📅 تقویم موعدها» — تحویل سفارش‌ها، سررسید چک‌ها و موعد تسویهٔ نسیه‌ها روی یک تقویم شمسی با نوار موعدهای گذشته؛ (۵) بخش جدید «🏷️ برچسب بارکد» — چاپ برگهٔ برچسب‌های QR محصولات و کادر اسکن با اسکنر USB در انبار برای پیدا کردن فوری محصول؛ (۶) پیش‌پرداخت و پرداخت‌های بعدی سفارش‌های خاص با ستون پرداخت‌شده/مانده در جدول و فاکتور؛ (۷) پیوست عکس برای هزینه‌ها، سفارش‌ها و نسیه + فیلد «موعد تسویه» در نسیه؛ (۸) هشدار کمبود موجودی با «حد هشدار» هر محصول و یادآوری خودکار موعد نسیه در داشبورد و پاپ‌آپ هشدارها؛ (۹) چاپ رسید ورود کالا و حوالهٔ خروج به فروشگاه؛ (۱۰) دکمهٔ خروجی CSV در همهٔ لیست‌های مهم؛ (۱۱) بخش جدید «📜 سابقهٔ فعالیت» — لاگ داخلی ثبت/ویرایش/حذف/پرداخت/پشتیبان با نام کاربر | قابلیت‌های 6.9.2 — بخش جدید «نسیه کارگاه»: بخش جدید «نسیه کارگاه»: ثبت خروج نسیهٔ محصولات از کارگاه برای اشخاص و فروشگاه‌ها با اقلام و جمع خودکار، ثبت پرداخت‌های بعدی (کامل یا قسطی) با رسید چاپی، و گزارش «بدهکاران» که نشان می‌دهد چند نفر بدهکار هستند و ماندهٔ بدهی هر نفر چقدر است — با صورت‌حساب هر شخص، چاپ و ذخیره PDF و ذخیره در گزارش‌های ذخیره‌شده؛ همچنین رفع مشکل تاریخ گزارش‌ها: در گزارش روزانهٔ عملکرد و در «بازه»ٔ گزارش‌ها و گزارش‌های ذخیره‌شده، تاریخ میلادی به‌جای شمسی نمایش داده می‌شد (سال‌هایی مثل ۲۰۲۵) که اصلاح شد | قابلیت‌های 6.9.1 — استحکام مسیر نصب به‌روزرسانی: اگر حافظهٔ مرورگر برای ذخیرهٔ نسخهٔ جدید پر باشد، نسخه به‌جای حافظهٔ عادی در IndexedDB ذخیره می‌شود و نصب دیگر به‌دلیل کمبود حافظه ناتمام نمی‌ماند؛ دریافت فایل نسخهٔ جدید زمان‌بندی ۳۰ ثانیه‌ای دارد؛ پس از نوشتن فایل روی دیسک (Edge/Chrome)، نسخه در حافظهٔ برنامه هم ثبت و برنامه بازآوری می‌شود تا حتی اگر پنجرهٔ ذخیره در مسیر دیگری ذخیره کرده باشد، نسخهٔ جدید با باز شدن بعدی اجرا شود؛ اعمال نسخهٔ ذخیره‌شده فقط وقتی واقعاً جدیدتر از نسخهٔ دیسک است انجام می‌شود و دادهٔ خراب یا قدیمی خودبه‌خود پاک می‌شود | قابلیت‌های 6.9.0 — قابلیت جدید «اطلاع‌رسانی خودکار به‌روزرسانی»: برنامه هر ۶ ساعت یک‌بار بی‌صدا آدرس به‌روزرسانی (پیش‌فرض: مخزن گیت‌هاب) را بررسی می‌کند و اگر نسخهٔ جدیدی منتشر شده باشد، بنر «🔄 نسخهٔ جدید منتشر شده است» بالای برنامه برای همهٔ کاربران نشان می‌دهد — مدیر با دکمهٔ «📥 دریافت و نصب» روی بنر، مستقیم به بخش به‌روزرسانی می‌رود؛ بنر با ✕ بسته می‌شود و ۳ روز بعد دوباره یادآوری می‌شود؛ در نبود اینترنت بی‌صدا رد می‌شود و هیچ خطایی نشان داده نمی‌شود | نسخهٔ قبلی 6.8.9 — بهبود بخش «⬆️ به‌روزرسانی برنامه»: آدرس پیش‌فرضِ مخزن گیت‌هاب پروژه حالا خودکار در کادر آدرس درج می‌شود (خالی گذاشتن کادر هم به آدرس پیش‌فرض برمی‌گردد) و دکمهٔ جدید «🔗 آدرس پیش‌فرض (گیت‌هاب)» کنار «بررسی نسخهٔ جدید» آن را یکجا برمی‌گرداند — آدرس سفارشی (سایت خودتان یا فایل update.json) مثل قبل کار می‌کند | نسخهٔ قبلی 6.8.8 — سه بهبود: (۱) رفع باگ «ویرایش گروهی تعرفه‌های مصوب»: اگر برای یک محصول/قالب/مجسمه در یک روز چند نرخ مصوب شود (اصلاح نرخ با «اختصاص گروهی»)، قبلاً همیشه اولین ثبتِ همان روز ملاک بود و نرخ جدید در ثبت عملکرد و انبار نادیده گرفته می‌شد — حالا آخرین نرخِ ثبت‌شده ملاک است؛ (۲) فیلدهای «ساعت ثبت» و «ساعت تحویل» سفارش‌ها دکمهٔ «🕐 ساعت جاری» دارند که با یک کلیک ساعت جاری سیستم را درج می‌کند (تایپ دستی مثل قبل)؛ (۳) بخش جدید «⬆️ به‌روزرسانی برنامه» در پیشخوان مدیریت: آدرس فایل نسخهٔ جدید یا فایل update.json را روی سایت خودتان ثبت می‌کنید، برنامه نسخه را بررسی و مقایسه می‌کند، تازه‌ها را نشان می‌دهد و با «دریافت و نصب» (پس از گرفتن پشتیبان خودکار) یا نسخه را روی خود فایل AvaGallery.html می‌نویسد (Edge/Chrome) یا در حافظهٔ برنامه اعمال می‌کند که با هر باز شدن اجرا می‌شود — با دکمهٔ بازگشت به نسخهٔ دیسک | نسخهٔ قبلی 6.8.7 — دو بهبود: (۱) پنجره‌های «📋 رکوردها» و «📋 ریز همهٔ رکوردها» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان دکمهٔ «⛶ تمام‌صفحه» در سرصفحه دارند — با یک کلیک کل صفحه را می‌گیرند تا جدول رکوردها بدون اسکرولِ پنجره‌های کوچک دیده شود و با کلیک دوباره به حالت عادی برمی‌گردد؛ (۲) رفع کامل پشتیبان‌گیری خودکار: از این نسخه حتی بدون انتخاب پوشه یا وقتی مرورگر اجازهٔ نوشتن ندهد (یا مرورگر File System Access نداشته باشد)، ۵ نسخهٔ آخر به‌صورت «پشتیبان داخلی» داخل خود برنامه ذخیره می‌شود و از بخش پشتیبان‌گیری با دکمهٔ «♻️ بازیابی» برمی‌گردد؛ دکمهٔ «🔑 اجازهٔ دسترسی» برای اجازهٔ دوبارهٔ پوشه اضافه شد، فعال‌کردن تیک پشتیبان‌گیری خودکار بدون پوشه همان لحظه پنجرهٔ انتخاب پوشه را باز می‌کند، پشتیبان هنگام خروج حالا واقعاً نوشته می‌شود، و وضعیت پشتیبان‌گیری با زمان آخرین نسخه در خود کارت نمایش داده می‌شود | نسخهٔ قبلی 6.8.6 — کادر «🔍 جستجوی محصول» در عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان: در هر دو پنجرهٔ «📋 رکوردهای هر نقاش» و «📋 ریز همهٔ رکوردها» می‌توانید بر اساس نام محصول (و کد رکورد، نام نقاش یا توضیح) جستجو کنید؛ پس از جستجو دکمهٔ «✔ انتخاب نتایج جستجو» همهٔ نتایج را یکجا تیک می‌زند و با «✏️ ویرایش گروهی انتخاب‌شده‌ها» تغییرات (نفر، قلم، تعداد، نرخ، تاریخ، توضیح) یکجا روی همهٔ نتایج اعمال می‌شود — فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود | نسخهٔ قبلی 6.8.5 — دو رفع اشکال: (۱) عملکرد نقاشان/قالب‌ریزان/مجسمه‌سازان حالا قابل ویرایش است — دکمهٔ ✏️ ویرایش هر رکورد (نفر، قلم، تعداد، نرخ، تاریخ، توضیح، شریک‌کاری) + ویرایش گروهی: تیک زدن چند رکورد در «ریز همهٔ رکوردها» و اعمال یکجای تغییرات، فقط فیلدهای پرشده تغییر می‌کنند و «جمع» خودکار بازمحاسبه می‌شود؛ (۲) منوهای منتقل‌شده به پیشخوان حالا داخل خود پیشخوان مدیریت باز می‌شوند — فهرست «📌 منوهای منتقل‌شده» در ستون پیشخوان + کلیک روی کاشی «نمای کلی» همان صفحه را داخل پیشخوان باز می‌کند تا از طریق پیشخوان کار شود (با دکمهٔ ↗ بازشدن در برنامهٔ اصلی هم هست) | نسخهٔ قبلی 6.8.4 — رفع مشکل انتقال منو: حالا «انتقال به پیشخوان» واقعاً منو را از منوی صفحهٔ اصلی حذف می‌کند و فقط از «نمای کلی» پیشخوان مدیریت باز می‌شود؛ با «↩️ لغو انتقال» منو به منوی صفحهٔ اصلی برمی‌گردد + برچسب «منتقل به پیشخوان» در بخش منو و ماژول‌ها + بازنشانی پیش‌فرض، منوهای منتقل‌شده را هم به منوی اصلی برمی‌گرداند | 6.8.3 — انتقال «🎮 سرگرمی» و «📞 تماس با طراح» به داخل پیشخوان مدیریت + بخش «📌 انتقال منو به پیشخوان» + جستجوی عمیق منوها و فیلدها + رفع قفل پنجرهٔ تأیید + pin تب داشبورد + ضربدر پاک‌کردن متن + تماس ۰۹۱۲ ۷۴۱ ۹۸۰۸ + بازی فیبوناچی';
 
 /* ---------- استایل مخصوص پیشخوان (تزریق در صفحه) ---------- */
 (function(){
